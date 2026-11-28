@@ -78,12 +78,17 @@
 		<SemanaDelHabito semana={habito.semana} hoy={fecha} />
 	</div>
 
+	<!--
+		Objetivos táctiles: con el dedo (`pointer: coarse`) todo control de la fila mide 44px, porque el
+		registro se hace de pie y con una mano. Con mouse o trackpad vuelven al tamaño del sistema.
+	-->
 	{#if esContador}
 		<div class="flex items-center justify-between gap-2 sm:shrink-0 sm:justify-start">
 			<Button
 				type="button"
 				variant="outline"
 				size="icon-lg"
+				class="size-11 pointer-fine:size-9"
 				aria-label="Restar {habito.unidad ?? 'uno'} a {habito.titulo}"
 				disabled={valor <= 0}
 				onclick={() => bajar(habito)}
@@ -104,6 +109,7 @@
 				type="button"
 				variant="outline"
 				size="icon-lg"
+				class="size-11 pointer-fine:size-9"
 				aria-label="Sumar {habito.unidad ?? 'uno'} a {habito.titulo}"
 				onclick={() => subir(habito)}
 			>
@@ -116,7 +122,7 @@
 			variant={hecho ? 'secondary' : 'outline'}
 			aria-pressed={hecho}
 			class={[
-				'w-full sm:w-auto',
+				'h-11 w-full sm:w-auto pointer-fine:h-8',
 				// Completado no es una acción a repetir: tinte suave en vez del relleno primario, que a
 				// doce filas llenas se come la pantalla.
 				hecho ? 'bg-primary/15 text-foreground hover:bg-primary/20' : ''

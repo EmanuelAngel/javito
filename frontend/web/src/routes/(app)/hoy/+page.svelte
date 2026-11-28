@@ -41,7 +41,7 @@
 	<title>Javito · Hoy</title>
 </svelte:head>
 
-<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-10">
+<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-6 sm:py-10">
 	<header class="flex flex-col gap-1">
 		<h1 class="text-3xl font-semibold tracking-tight">Hoy</h1>
 		<p class="text-sm text-muted-foreground">{diaLargo(estado.dia.fecha)}</p>

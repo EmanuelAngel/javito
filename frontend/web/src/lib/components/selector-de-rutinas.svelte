@@ -54,8 +54,9 @@
 
 	const APAGADA = 'border-border bg-background text-muted-foreground hover:text-foreground';
 	const ENCENDIDA_TODOS = 'border-transparent bg-primary/15 text-foreground ring-1 ring-primary/30';
+	// Con el dedo la píldora mide 44px de alto; con mouse vuelve a la altura que le da su `py-2`.
 	const BASE =
-		'inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95';
+		'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95 pointer-fine:min-h-0';
 
 	const activas = $derived(rutinas.filter((rutina) => rutina.activo));
 	const inactivas = $derived(rutinas.filter((rutina) => !rutina.activo));
