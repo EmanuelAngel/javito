@@ -44,7 +44,9 @@
 			<!-- Sin `truncate`: los títulos del seed son largos y a 390px tienen que envolver, no cortarse. -->
 			<span class="leading-snug font-medium text-pretty">{habito.titulo}</span>
 			<!-- Los hábitos diarios (11 de 14) sólo llevan la categoría: «todos los días» es lo esperable. -->
-			<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+			<div
+				class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground/85 dark:text-muted-foreground"
+			>
 				<ChipDeCategoria nombre={habito.categoria} />
 				{#if habito.frecuencia.tipo === 'semanal'}
 					<CuotaSemanal semana={habito.semana} />
@@ -113,7 +115,7 @@
 			<span
 				class="min-w-20 text-center text-sm tabular-nums {hecho
 					? 'text-primary'
-					: 'text-muted-foreground'}"
+					: 'text-foreground/85 dark:text-muted-foreground'}"
 			>
 				{valor} / {meta}
 				{#if habito.unidad}<span class="text-xs"> {habito.unidad}</span>{/if}

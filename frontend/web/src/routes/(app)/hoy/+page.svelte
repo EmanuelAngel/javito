@@ -11,6 +11,7 @@
 	} from '$lib/components/ui/empty/index.js';
 	import FilaDelDia from '$lib/components/fila-del-dia.svelte';
 	import ResumenDelDia from '$lib/components/resumen-del-dia.svelte';
+	import RutinaVacia from '$lib/components/rutina-vacia.svelte';
 	import SelectorDeRutinas from '$lib/components/selector-de-rutinas.svelte';
 	import { diaLargo } from '$lib/fechas';
 	import { habitosDeLaRutina } from '$lib/filtro-por-rutina';
@@ -45,7 +46,9 @@
 <main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-6 sm:py-10">
 	<header class="flex flex-col gap-1">
 		<h1 class="text-3xl font-semibold tracking-tight">Hoy</h1>
-		<p class="text-sm text-muted-foreground">{diaLargo(estado.dia.fecha)}</p>
+		<p class="text-sm text-foreground/85 dark:text-muted-foreground">
+			{diaLargo(estado.dia.fecha)}
+		</p>
 		<ResumenDelDia habitos={visibles} />
 	</header>
 
@@ -87,16 +90,7 @@
 			</EmptyHeader>
 		</Empty>
 	{:else if visibles.length === 0}
-		<Empty class="rounded-xl border border-border bg-card">
-			<EmptyHeader>
-				<EmptyTitle>Esta rutina no tiene hábitos activos</EmptyTitle>
-				<EmptyDescription>
-					<Button type="button" variant="link" onclick={() => elegirRutina(null)}>
-						Ver todos los hábitos
-					</Button>
-				</EmptyDescription>
-			</EmptyHeader>
-		</Empty>
+		<RutinaVacia alVerTodos={() => elegirRutina(null)} />
 	{:else}
 		<ul class="flex flex-col gap-3">
 			{#each visibles as habito (habito.id)}

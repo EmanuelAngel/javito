@@ -2,8 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Dia, Semana } from './api/dias';
 import { estadoDelDia } from './hoy.svelte';
 
-const AVISO = 'No se pudo guardar. Probá de nuevo.';
-
 /** Los siete días de la semana del 1/1/2001 —que fue lunes— con la marca que se pida. */
 function semana(cumplidos: number[], objetivo: number): Semana {
 	const fechas = [
@@ -120,7 +118,7 @@ describe('estado del día', () => {
 		await pendiente;
 	});
 
-	it('si el pedido falla, vuelve a lo que dice el servidor y avisa', async () => {
+	it('si el pedido falla, vuelve a lo que dice el servidor y avisa con el nombre del hábito', async () => {
 		servidor(new Response('', { status: 500 }), ok(unDia()));
 		const estado = estadoDelDia(unDia());
 
@@ -129,7 +127,17 @@ describe('estado del día', () => {
 		expect(estado.dia.habitos[0].registro).toBeNull();
 		expect(estado.dia.habitos[0].semana.cumplidos).toBe(2);
 		expect(estado.dia.habitos[0].semana.dias[0].completado).toBe(false);
-		expect(estado.aviso).toBe(AVISO);
+		expect(estado.aviso).toBe('No se pudo guardar «Liberación de cuello». Volvió a como estaba.');
+	});
+
+	it('el aviso nombra el hábito que falló, no el primero de la lista', async () => {
+		servidor(new Response('', { status: 500 }), ok(unDia()));
+		const estado = estadoDelDia(unDia());
+
+		await estado.subir(estado.dia.habitos[1]);
+
+		expect(estado.dia.habitos[1].registro).toEqual({ valor: 9, completado: false });
+		expect(estado.aviso).toBe('No se pudo guardar «Leer». Volvió a como estaba.');
 	});
 
 	it('si tampoco se puede releer el día, vuelve a la foto anterior al toque', async () => {
@@ -139,7 +147,7 @@ describe('estado del día', () => {
 		await estado.alternar(estado.dia.habitos[0]);
 
 		expect(estado.dia.habitos[0].registro).toBeNull();
-		expect(estado.aviso).toBe(AVISO);
+		expect(estado.aviso).toBe('No se pudo guardar «Liberación de cuello». Volvió a como estaba.');
 	});
 
 	it('subir el contador hasta la meta lo completa y suma la semana', async () => {

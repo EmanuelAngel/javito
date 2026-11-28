@@ -3,8 +3,6 @@
 
 import { desmarcar, marcar, obtener, type Dia, type HabitoDelDia } from './api/dias';
 
-const AVISO = 'No se pudo guardar. Probá de nuevo.';
-
 export type EstadoDelDia = ReturnType<typeof estadoDelDia>;
 
 export function estadoDelDia(inicial: Dia) {
@@ -44,7 +42,8 @@ export function estadoDelDia(inicial: Dia) {
 		} catch {
 			// Revertir a ciegas sería mentir al revés: un timeout puede haber guardado del otro lado.
 			// Primero se pregunta qué quedó; si ni eso se puede, se vuelve a la foto anterior al toque.
-			aviso = AVISO;
+			// Nombra el hábito que volvió: con varios toques seguidos, el aviso dice cuál se perdió.
+			aviso = `No se pudo guardar «${habito.titulo}». Volvió a como estaba.`;
 
 			try {
 				dia = await obtener(anterior.fecha);

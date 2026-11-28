@@ -14,6 +14,6 @@
 
 <!-- `status` anuncia el cambio cuando se marca un hábito; el texto es neutro a propósito: sin
      porcentaje, sin racha y sin rojo cuando falta (PRODUCT.md, «neutro no es fracaso»). -->
-<p role="status" class="text-sm text-muted-foreground tabular-nums">
+<p role="status" class="text-sm text-foreground/85 tabular-nums dark:text-muted-foreground">
 	{resumen.hechos} de {resumen.total} hoy{cuotas}
 </p>
