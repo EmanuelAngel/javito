@@ -41,7 +41,7 @@ Punto de entrada único, desde la raíz. `pnpm run` lista todo.
 
 ```sh
 pnpm dev:api        # WebAPI en http://localhost:5256 (dotnet run, perfil http)
-pnpm dev:web        # SPA en http://localhost:5173
+pnpm dev:web        # SPA en http://localhost:5173 (`pnpm dev:web --host` la expone al celular, sin `--`)
 pnpm db:reset       # recrea la base javito desde database.sql (pide la contraseña de root)
 
 pnpm check          # check:api + check:web

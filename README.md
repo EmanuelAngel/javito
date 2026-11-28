@@ -223,7 +223,7 @@ Con la PC y el celular en la misma red WiFi:
 
 ```sh
 pnpm dev:api                              # escucha en 0.0.0.0:5256
-pnpm --dir frontend/web dev -- --host     # imprime también la URL http://192.168.x.x:5173
+pnpm dev:web --host                       # imprime también la URL http://192.168.x.x:5173
 ```
 
 Abrí en el celular la URL de red que imprime Vite. El SPA le pide la API al mismo host de la página
