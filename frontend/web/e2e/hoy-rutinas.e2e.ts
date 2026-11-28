@@ -42,8 +42,10 @@ test('filtrar el día por rutina', async ({ page }) => {
 	}
 
 	// S15: marcar dentro del filtro marca el hábito real, que se ve marcado sin el filtro. Es un
-	// hábito sí/no: su fila tiene un solo botón, el que alterna.
-	const marcar = (titulo: string) => filas.filter({ hasText: titulo }).getByRole('button');
+	// hábito sí/no: su fila tiene un solo botón, el que alterna, y como es sólo un ícono su nombre
+	// accesible es «Hecho: título».
+	const marcar = (titulo: string) =>
+		filas.filter({ hasText: titulo }).getByRole('button', { name: `Hecho: ${titulo}` });
 	// El toque se pinta al instante y el pedido sigue en vuelo: hay que esperarlo antes de recargar,
 	// o la recarga lo corta.
 	const guardado = () =>

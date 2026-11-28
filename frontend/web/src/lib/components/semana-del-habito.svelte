@@ -32,14 +32,14 @@
 			que lo separa de los días anteriores. Sin marca queda en neutro: nunca en rojo.
 		-->
 		<span
-			class="flex size-6 items-center justify-center rounded-full border text-[0.65rem] font-medium {clases(
+			class="flex size-5 items-center justify-center rounded-full border text-[0.65rem] font-medium {clases(
 				estado
 			)}"
 			role="img"
 			aria-label={estado.etiqueta}
 		>
 			{#if estado.cumplido}
-				<CheckIcon class="size-3.5" aria-hidden="true" />
+				<CheckIcon class="size-3" aria-hidden="true" />
 			{:else}
 				{estado.inicial}
 			{/if}
