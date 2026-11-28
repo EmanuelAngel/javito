@@ -21,21 +21,29 @@ test('filtrar el día por rutina', async ({ page }) => {
 	await page.getByRole('button', { name: 'Entrar' }).click();
 	await expect(page).toHaveURL(/\/hoy$/);
 
-	const selector = page.getByLabel('Rutina');
+	// El selector son píldoras (botones con aria-pressed) dentro de un grupo con nombre. «Todos» es la
+	// primera, y es la que viene marcada.
+	const selector = page.getByRole('group', { name: 'Elegir rutina' });
+	const pastilla = (nombre: string) => selector.getByRole('button', { name: nombre, exact: true });
 	const filas = page.getByRole('listitem');
 
-	// S10: la rutina desactivada del seed no se ofrece.
-	await expect(selector.getByRole('option')).toHaveText([
-		'Todos los hábitos',
-		'Mañana',
-		'Corte de escritorio',
-		'Noche'
-	]);
+	// S10: la rutina desactivada del seed no se ofrece. La base de desarrollo tiene además una rutina
+	// activa, «Tarde», que no está en el seed: no se la afirma en la lista, sólo que las del seed siguen.
+	await expect(pastilla('Noche')).toBeVisible();
+	const ofrecidas = (await selector.getByRole('button').allTextContents()).map((texto) =>
+		texto.trim()
+	);
+	expect(ofrecidas).not.toContain('Vacaciones');
+	expect(ofrecidas).toEqual(
+		expect.arrayContaining(['Todos', 'Mañana', 'Corte de escritorio', 'Noche'])
+	);
+	await expect(selector.getByRole('button', { pressed: true })).toHaveText(['Todos']);
 	const todas = await filas.count();
 
 	// S13: sólo los hábitos de la rutina, en el orden de la rutina.
-	await selector.selectOption({ label: 'Mañana' });
+	await pastilla('Mañana').click();
 	await expect(page).toHaveURL(/\/hoy\?rutinaId=1$/);
+	await expect(selector.getByRole('button', { pressed: true })).toHaveText(['Mañana']);
 	await expect(filas).toHaveCount(MANANA.length);
 	for (const [indice, titulo] of MANANA.entries()) {
 		await expect(filas.nth(indice)).toContainText(titulo);
@@ -56,7 +64,7 @@ test('filtrar el día por rutina', async ({ page }) => {
 	await expect(respiracion).not.toHaveAttribute('aria-pressed', antes ?? '');
 
 	// S14: volver a ver todos.
-	await selector.selectOption({ label: 'Todos los hábitos' });
+	await pastilla('Todos').click();
 	await expect(page).toHaveURL(/\/hoy$/);
 	await expect(filas).toHaveCount(todas);
 	await expect(marcar('Respiración cuadrada')).not.toHaveAttribute('aria-pressed', antes ?? '');
@@ -73,6 +81,6 @@ test('filtrar el día por rutina', async ({ page }) => {
 	for (const id of [4, 5]) {
 		await page.goto(`/hoy?rutinaId=${id}`);
 		await expect(filas).toHaveCount(todas);
-		await expect(selector).toHaveValue('');
+		await expect(selector.getByRole('button', { pressed: true })).toHaveText(['Todos']);
 	}
 });

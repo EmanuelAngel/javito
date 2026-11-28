@@ -55,13 +55,23 @@ test('el listado de usuarios: búsqueda, estado y guard de rol', async ({ page }
 	await expect(page.getByRole('heading', { name: 'Usuarios' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Usuarios' })).toBeVisible();
 
-	// 3. La primera página trae las cuentas del seed con nombre, email, rol y estado.
+	// 3. Cada cuenta del seed se busca por su email y aparece con nombre, rol y estado. No se afirma
+	//    sobre la primera página: el listado va de la cuenta más nueva a la más vieja (id descendente),
+	//    y cada corrida de registro.e2e.ts suma una cuenta, así que el admin (id 1, la más vieja) ya cae
+	//    en la página 2.
 	const administracion = page.getByRole('row', { name: /admin@javito\.local/ });
 	const desactivada = page.getByRole('row', { name: /desactivado@javito\.local/ });
+
+	await page.getByLabel('Buscar').fill(ADMINISTRADOR.email);
+	await page.getByRole('button', { name: 'Buscar' }).click();
 
 	await expect(administracion).toBeVisible();
 	await expect(administracion.getByText('Administrador')).toBeVisible();
 	await expect(administracion.getByText('Activo')).toBeVisible();
+
+	await page.getByLabel('Buscar').fill('desactivado@javito.local');
+	await page.getByRole('button', { name: 'Buscar' }).click();
+
 	await expect(desactivada.getByText('Inactivo')).toBeVisible();
 
 	// 4. Búsqueda por email: la fila queda sola.
@@ -88,8 +98,15 @@ test('el listado de usuarios: búsqueda, estado y guard de rol', async ({ page }
 	await page.getByRole('button', { name: 'Activos' }).click();
 
 	await expect(page).toHaveURL(/activo=true/);
-	await expect(administracion).toBeVisible();
 	await expect(desactivada).toBeHidden();
+
+	// La cuenta activa del admin se busca por email: con más cuentas activas que una página, no es
+	// seguro que quede en la primera.
+	await page.getByLabel('Buscar').fill(ADMINISTRADOR.email);
+	await page.getByRole('button', { name: 'Buscar' }).click();
+
+	await expect(page).toHaveURL(/activo=true/);
+	await expect(administracion).toBeVisible();
 
 	// 6. Una página que no existe se dice, en vez de mentir con «no hay cuentas».
 	await page.goto('/admin/usuarios?pagina=99');
