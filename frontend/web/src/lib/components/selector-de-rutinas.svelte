@@ -11,6 +11,8 @@
 		alElegir: (rutinaId: number | null) => void;
 		// En /hoy «Todos» es una opción más; en /rutinas hay que elegir una para ver sus hábitos.
 		conTodos?: boolean;
+		// /hoy sólo filtra por rutinas activas: no hay nada que reactivar ahí.
+		sinInactivas?: boolean;
 		etiqueta?: string;
 		class?: string;
 	};
@@ -20,6 +22,7 @@
 		seleccionada,
 		alElegir,
 		conTodos = false,
+		sinInactivas = false,
 		etiqueta = 'Rutina',
 		class: className
 	}: Props = $props();
@@ -54,8 +57,9 @@
 
 	const APAGADA = 'border-border bg-background text-muted-foreground hover:text-foreground';
 	const ENCENDIDA_TODOS = 'border-transparent bg-primary/15 text-foreground ring-1 ring-primary/30';
+	// Con el dedo la píldora mide 44px de alto; con mouse vuelve a la altura que le da su `py-2`.
 	const BASE =
-		'inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95';
+		'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95 pointer-fine:min-h-0';
 
 	const activas = $derived(rutinas.filter((rutina) => rutina.activo));
 	const inactivas = $derived(rutinas.filter((rutina) => !rutina.activo));
@@ -74,7 +78,7 @@
 		<div
 			role="group"
 			aria-label="Elegir rutina"
-			class="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 py-1"
+			class="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto mask-r-from-[calc(100%-2rem)] px-1 py-1 pr-8"
 		>
 			{#if conTodos}
 				<button
@@ -109,7 +113,7 @@
 
 	<!-- Las inactivas siguen acá y no en un desplegable: son las que se eligen para reactivarlas
 	     (HU-RUT-05), así que esconderlas dejaría la reactivación sin puerta de entrada. -->
-	{#if inactivas.length > 0}
+	{#if !sinInactivas && inactivas.length > 0}
 		<div class="flex flex-col gap-2">
 			<span class="text-xs font-medium text-muted-foreground">Inactivas</span>
 			<div

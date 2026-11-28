@@ -4,7 +4,7 @@ using System.Net.Sockets;
 namespace Javito.Api.Cors;
 
 /// <summary>
-/// En desarrollo el SPA también se abre desde el celular con `pnpm dev:web -- --host`, y entonces el
+/// En desarrollo el SPA también se abre desde el celular con `pnpm dev:web --host`, y entonces el
 /// origen del navegador es la IP de la PC, no `localhost`. Reconocerla evita editar
 /// `Cors:AllowedOrigins` cada vez que el router cambia la IP; en producción la política sigue siendo
 /// sólo la lista configurada.

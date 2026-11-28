@@ -11,7 +11,7 @@ describe('config', () => {
 	});
 
 	it('abierta desde otro dispositivo apunta a la API en el host de la página', () => {
-		// `pnpm dev:web -- --host` sirve el SPA en la IP de la PC: el celular tiene que pedir la API a
+		// `pnpm dev:web --host` sirve el SPA en la IP de la PC: el celular tiene que pedir la API a
 		// esa misma IP, porque para él `localhost` es él mismo.
 		expect(urlDeApi('192.168.0.10')).toBe('http://192.168.0.10:5256');
 	});

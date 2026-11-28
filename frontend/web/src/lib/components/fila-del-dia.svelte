@@ -1,11 +1,11 @@
-﻿<script lang="ts">
+<script lang="ts">
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import MinusIcon from '@lucide/svelte/icons/minus';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import type { HabitoDelDia } from '$lib/api/dias';
 	import ChipDeCategoria from '$lib/components/chip-de-categoria.svelte';
+	import CuotaSemanal from '$lib/components/cuota-semanal.svelte';
 	import SemanaDelHabito from '$lib/components/semana-del-habito.svelte';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 
 	let {
@@ -24,66 +24,87 @@
 
 	// Un contador se maneja con + y −; un sí/no y una abstinencia, con un solo toque.
 	const esContador = $derived(habito.tipo === 'contador');
+	const esAbstinencia = $derived(habito.tipo === 'abstinencia');
 	const hecho = $derived(habito.registro?.completado ?? false);
 	const valor = $derived(habito.registro?.valor ?? 0);
 	const meta = $derived(habito.meta ?? 1);
 
-	const progreso = $derived(
-		habito.frecuencia.tipo === 'semanal'
-			? `${habito.semana.cumplidos} / ${habito.semana.objetivo} esta semana`
-			: 'Todos los días'
-	);
-
-	// La cuota es un piso, no un tope: pasarse (4 / 3) sigue siendo cuota cumplida y no se recorta.
-	const cuotaCumplida = $derived(habito.semana.cumplidos >= habito.semana.objetivo);
-
-	const etiqueta = $derived(habito.tipo === 'abstinencia' ? 'Hoy me mantuve' : 'Hecho');
+	// Un sí/no se marca «Hecho»; una abstinencia, «Hoy me mantuve»: se tilda igual, con otra semántica.
+	const etiqueta = $derived(esAbstinencia ? 'Hoy me mantuve' : 'Hecho');
 </script>
 
 <!--
-	En angosto la tarjeta se apila: el texto arriba a todo el ancho y la acción abajo, también a todo
-	el ancho. Con la fila compartida, el bloque de acción —que no encoge— le robaba el ancho al título
-	(lo truncaba) y a la semana (la aplastaba). Desde `sm` vuelve a ser una sola fila.
+	La tarjeta es una fila compacta: título y meta a la izquierda, la acción a la derecha, y la semana
+	como franja debajo. Igual en el celular que en la computadora: un solo diseño, sin apilar la acción
+	a todo el ancho, que era lo que alargaba la pantalla a doce filas de scroll.
 -->
-<li
-	class="flex flex-col gap-4 rounded-xl border border-border bg-card px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-6"
->
-	<div class="flex min-w-0 flex-col gap-3">
-		<!-- Sin `truncate`: los títulos del seed son largos y a 390px tienen que envolver, no cortarse. -->
-		<span class="leading-snug font-medium text-pretty">{habito.titulo}</span>
-		<div class="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-muted-foreground">
-			<ChipDeCategoria nombre={habito.categoria} />
-			{#if habito.frecuencia.tipo === 'semanal'}
-				<!-- Cumplida se distingue por el relleno y por la tilde, no sólo por el color (HU #75). -->
-				{#if cuotaCumplida}
-					<!-- Mismo patrón que la cuadrícula semanal: un `span` genérico no expone su etiqueta a
-						 todos los lectores de pantalla; con `role="img"` sí, y la tilde es la señal visual. -->
-					<Badge
-						role="img"
-						aria-label="{progreso}, cuota cumplida"
-						class="bg-primary/15 text-foreground"
-					>
-						<CheckIcon aria-hidden="true" />
-						{progreso}
-					</Badge>
-				{:else}
-					<Badge variant="secondary">{progreso}</Badge>
+<li class="flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-3">
+	<div class="flex items-center justify-between gap-3">
+		<div class="flex min-w-0 flex-col gap-1.5">
+			<!-- Sin `truncate`: los títulos del seed son largos y a 390px tienen que envolver, no cortarse. -->
+			<span class="leading-snug font-medium text-pretty">{habito.titulo}</span>
+			<!-- Los hábitos diarios (11 de 14) sólo llevan la categoría: «todos los días» es lo esperable. -->
+			<div
+				class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground/85 dark:text-muted-foreground"
+			>
+				<ChipDeCategoria nombre={habito.categoria} />
+				{#if habito.frecuencia.tipo === 'semanal'}
+					<CuotaSemanal semana={habito.semana} />
 				{/if}
-			{:else}
-				<span>{progreso}</span>
-			{/if}
+				{#if esAbstinencia}
+					<!-- El toggle es sólo un ícono: la semántica distinta de la abstinencia se lee acá. -->
+					<span class="text-xs">{etiqueta}</span>
+				{/if}
+			</div>
 		</div>
 
-		<!-- La semana de la tarjeta: siete días con su marca, de lunes a domingo (HU-REG-04). -->
-		<SemanaDelHabito semana={habito.semana} hoy={fecha} />
+		<!--
+			Objetivos táctiles: con el dedo (`pointer: coarse`) todo control de la fila mide 44px, porque
+			el registro se hace de pie y con una mano. Con mouse o trackpad vuelve a 36px, el mismo que
+			los − y + del contador.
+		-->
+		{#if !esContador}
+			<!--
+				Pendiente = círculo hueco; hecho = círculo teñido con la tilde. La forma (hueco contra
+				relleno con ícono) lleva el estado, no sólo el color. Al ser sólo un ícono, el nombre
+				accesible lo da `aria-label` (S3). Completado no es una acción a repetir: tinte suave en
+				vez del relleno primario, que a doce filas llenas se come la pantalla.
+			-->
+			<Button
+				type="button"
+				variant={hecho ? 'secondary' : 'outline'}
+				size="icon-lg"
+				aria-pressed={hecho}
+				aria-label="{etiqueta}: {habito.titulo}"
+				class={[
+					// El borde de `outline` (`border-border`) casi no se ve sobre la tarjeta: el círculo vacío
+					// es la acción principal y tiene que leerse como control (contraste no textual, 3:1). El `dark:` repite el color porque `outline` trae su propio
+					// `dark:border-input`, que de otro modo gana en el tema oscuro.
+					'size-11 rounded-full border-2 pointer-fine:size-9',
+					hecho
+						? 'border-primary bg-primary/15 text-foreground hover:bg-primary/20'
+						: 'border-muted-foreground dark:border-muted-foreground'
+				]}
+				onclick={() => alternar(habito)}
+			>
+				{#if hecho}
+					<CheckIcon aria-hidden="true" />
+				{/if}
+			</Button>
+		{/if}
 	</div>
 
 	{#if esContador}
-		<div class="flex items-center justify-between gap-2 sm:shrink-0 sm:justify-start">
+		<!--
+			Tres controles de 44px más el valor no entran junto a un título largo a 390px sin
+			cortarlo: van debajo de la meta, alineados a la derecha como el toggle.
+		-->
+		<div class="flex items-center justify-end gap-2">
 			<Button
 				type="button"
 				variant="outline"
 				size="icon-lg"
+				class="size-11 pointer-fine:size-9"
 				aria-label="Restar {habito.unidad ?? 'uno'} a {habito.titulo}"
 				disabled={valor <= 0}
 				onclick={() => bajar(habito)}
@@ -94,7 +115,7 @@
 			<span
 				class="min-w-20 text-center text-sm tabular-nums {hecho
 					? 'text-primary'
-					: 'text-muted-foreground'}"
+					: 'text-foreground/85 dark:text-muted-foreground'}"
 			>
 				{valor} / {meta}
 				{#if habito.unidad}<span class="text-xs"> {habito.unidad}</span>{/if}
@@ -104,27 +125,15 @@
 				type="button"
 				variant="outline"
 				size="icon-lg"
+				class="size-11 pointer-fine:size-9"
 				aria-label="Sumar {habito.unidad ?? 'uno'} a {habito.titulo}"
 				onclick={() => subir(habito)}
 			>
 				<PlusIcon />
 			</Button>
 		</div>
-	{:else}
-		<Button
-			type="button"
-			variant={hecho ? 'secondary' : 'outline'}
-			aria-pressed={hecho}
-			class={[
-				'w-full sm:w-auto',
-				// Completado no es una acción a repetir: tinte suave en vez del relleno primario, que a
-				// doce filas llenas se come la pantalla.
-				hecho ? 'bg-primary/15 text-foreground hover:bg-primary/20' : ''
-			]}
-			onclick={() => alternar(habito)}
-		>
-			<CheckIcon />
-			{etiqueta}
-		</Button>
 	{/if}
+
+	<!-- La semana de la tarjeta: siete días con su marca, de lunes a domingo (HU-REG-04). -->
+	<SemanaDelHabito semana={habito.semana} hoy={fecha} />
 </li>

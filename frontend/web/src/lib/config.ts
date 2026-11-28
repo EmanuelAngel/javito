@@ -10,7 +10,7 @@
 // Ver odd/tasks/scaffold-monorepo.md, L9.
 /**
  * La API corre en el mismo equipo que el SPA, así que su host es el de la página: `localhost` en la
- * PC y la IP de la PC cuando el SPA se abre desde el celular (`pnpm dev:web -- --host`). Si el host
+ * PC y la IP de la PC cuando el SPA se abre desde el celular (`pnpm dev:web --host`). Si el host
  * quedara fijo en `localhost`, desde el celular apuntaría al propio celular. El puerto no se adivina.
  */
 export function urlDeApi(host: string): string {

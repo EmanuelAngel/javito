@@ -86,7 +86,13 @@
 <Sheet.Root bind:open={abierto}>
 	<Sheet.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} variant="ghost" size="icon-sm" aria-label="Abrir menú" class={className}>
+			<Button
+				{...props}
+				variant="ghost"
+				size="icon-sm"
+				aria-label="Abrir menú"
+				class={cn('size-11 pointer-fine:size-7', className)}
+			>
 				<MenuIcon data-icon="inline-start" />
 			</Button>
 		{/snippet}
