@@ -10,6 +10,7 @@
 		EmptyTitle
 	} from '$lib/components/ui/empty/index.js';
 	import FilaDelDia from '$lib/components/fila-del-dia.svelte';
+	import ResumenDelDia from '$lib/components/resumen-del-dia.svelte';
 	import SelectorDeRutinas from '$lib/components/selector-de-rutinas.svelte';
 	import { diaLargo } from '$lib/fechas';
 	import { habitosDeLaRutina } from '$lib/filtro-por-rutina';
@@ -45,6 +46,7 @@
 	<header class="flex flex-col gap-1">
 		<h1 class="text-3xl font-semibold tracking-tight">Hoy</h1>
 		<p class="text-sm text-muted-foreground">{diaLargo(estado.dia.fecha)}</p>
+		<ResumenDelDia habitos={visibles} />
 	</header>
 
 	{#if data.rutinas.length > 0}
@@ -53,6 +55,7 @@
 			seleccionada={data.rutina?.id ?? null}
 			alElegir={elegirRutina}
 			conTodos
+			sinInactivas
 		/>
 	{/if}
 
