@@ -179,6 +179,53 @@ describe('fila del día', () => {
 		});
 	});
 
+	// La confirmación de marcado es el momento autoral de la fila: la tilde se dibuja y el círculo
+	// se asienta, pero sólo con el toque que completa. Nunca en el render inicial de lo ya hecho.
+	describe('confirmación al marcar', () => {
+		it('un hábito ya hecho monta sin animación: el pasado no se celebra de nuevo', () => {
+			const boton = toggle(montar(diario({ registro: { valor: 1, completado: true } })));
+
+			expect(boton?.className).not.toContain('marca-reciente');
+		});
+
+		it('el toque que completa arma la animación de la tilde', () => {
+			const raiz = montar(diario());
+
+			toggle(raiz)?.click();
+			flushSync();
+
+			expect(toggle(raiz)?.className).toContain('marca-reciente');
+		});
+
+		it('desmarcar no anima: la salida es inmediata', () => {
+			const raiz = montar(diario({ registro: { valor: 1, completado: true } }));
+
+			toggle(raiz)?.click();
+			flushSync();
+
+			expect(toggle(raiz)?.className).not.toContain('marca-reciente');
+		});
+
+		it('el valor del contador y los días de la semana cambian de color con transición', () => {
+			const raiz = montar(
+				diario({
+					tipo: 'contador',
+					meta: 8,
+					unidad: 'vasos',
+					registro: { valor: 3, completado: false }
+				})
+			);
+			const valor = [...raiz.querySelectorAll('span')].find((candidato) =>
+				candidato.textContent?.includes('3 / 8')
+			);
+			const celdas = [...raiz.querySelectorAll('[role="group"] [role="img"]')];
+
+			expect(valor?.className).toContain('transition-colors');
+			expect(celdas).toHaveLength(7);
+			expect(celdas.every((celda) => celda.className.includes('transition-colors'))).toBe(true);
+		});
+	});
+
 	describe('contador', () => {
 		it('conserva − valor + con sus nombres y sin el toggle circular', () => {
 			const raiz = montar(

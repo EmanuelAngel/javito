@@ -28,11 +28,13 @@
 <div class="flex items-center gap-1.5" role="group" aria-label="La semana de este hábito">
 	{#each estados as estado (estado.fecha)}
 		<!--
-			Cumplido se distingue por la tilde y el relleno, no sólo por el color; hoy lleva el anillo
-			que lo separa de los días anteriores. Sin marca queda en neutro: nunca en rojo.
+			Cumplido se distingue por la tilde y el relleno, no sólo por el color; hoy lleva una
+			superficie suave que lo separa de los demás días. Sin marca queda en neutro: nunca en rojo.
+			El color transiciona para que la celda de hoy responda en sincronía con el toggle de la
+			fila, en vez de saltar; la transición sólo corre en cambios, no en el montaje.
 		-->
 		<span
-			class="flex size-5 items-center justify-center rounded-full border text-[0.65rem] font-medium {clases(
+			class="flex size-5 items-center justify-center rounded-full border text-[0.65rem] font-medium transition-colors duration-200 {clases(
 				estado
 			)}"
 			role="img"

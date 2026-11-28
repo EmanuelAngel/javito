@@ -31,6 +31,11 @@
 
 	// Un sí/no se marca «Hecho»; una abstinencia, «Hoy me mantuve»: se tilda igual, con otra semántica.
 	const etiqueta = $derived(esAbstinencia ? 'Hoy me mantuve' : 'Hecho');
+
+	// La confirmación de marcado se arma sólo con el toque que completa: un hábito que ya venía
+	// hecho monta quieto, porque el pasado no se celebra de nuevo en cada render. Desmarcar la
+	// desarma: la salida es inmediata, sin animación de retirada.
+	let marcadoAhora = $state(false);
 </script>
 
 <!--
@@ -83,9 +88,13 @@
 					'size-11 rounded-full border-2 pointer-fine:size-9',
 					hecho
 						? 'border-primary bg-primary/15 text-foreground hover:bg-primary/20'
-						: 'border-muted-foreground dark:border-muted-foreground'
+						: 'border-muted-foreground dark:border-muted-foreground',
+					marcadoAhora ? 'marca-reciente' : ''
 				]}
-				onclick={() => alternar(habito)}
+				onclick={() => {
+					marcadoAhora = !hecho;
+					alternar(habito);
+				}}
 			>
 				{#if hecho}
 					<CheckIcon aria-hidden="true" />
@@ -112,8 +121,10 @@
 				<MinusIcon />
 			</Button>
 
+			<!-- Al llegar a la meta el valor pasa a primary con una transición: una transición CSS
+				sólo corre en cambios, nunca en el montaje, así que no necesita el flag del toggle. -->
 			<span
-				class="min-w-20 text-center text-sm tabular-nums {hecho
+				class="min-w-20 text-center text-sm tabular-nums transition-colors duration-200 {hecho
 					? 'text-primary'
 					: 'text-foreground/85 dark:text-muted-foreground'}"
 			>
@@ -137,3 +148,48 @@
 	<!-- La semana de la tarjeta: siete días con su marca, de lunes a domingo (HU-REG-04). -->
 	<SemanaDelHabito semana={habito.semana} hoy={fecha} />
 </li>
+
+<style>
+	/*
+		Un solo momento autoral: el círculo se asienta y la tilde se dibuja. Sin racha ni fiesta —
+		Javito confirma con certeza, no celebra. Va en :global porque la clase vive en el elemento
+		del Button vendorizado, fuera del alcance del CSS escopado de este componente; los nombres
+		llevan prefijo javito- para no chocar con nada más.
+	*/
+	:global(.marca-reciente) {
+		animation: javito-asentar-marca 220ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	/* El trazo de la tilde de Lucide mide ~22.6; 24 lo cubre entero. `backwards` mantiene el
+	   trazo oculto durante el retardo, y al terminar el offset 0 deja la tilde completa. */
+	:global(.marca-reciente svg path) {
+		stroke-dasharray: 24;
+		animation: javito-dibujar-tilde 260ms cubic-bezier(0.16, 1, 0.3, 1) 40ms backwards;
+	}
+
+	@keyframes javito-asentar-marca {
+		from {
+			transform: scale(0.9);
+		}
+		to {
+			transform: scale(1);
+		}
+	}
+
+	@keyframes javito-dibujar-tilde {
+		from {
+			stroke-dashoffset: 24;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	/* Sin movimiento el estado se sigue leyendo: el tinte, el borde y la tilde quedan igual. */
+	@media (prefers-reduced-motion: reduce) {
+		:global(.marca-reciente),
+		:global(.marca-reciente svg path) {
+			animation: none;
+		}
+	}
+</style>
