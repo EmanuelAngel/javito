@@ -2,7 +2,8 @@
 
 Monorepo de una sola entrega: WebAPI **ASP.NET Core (.NET 10)** en `backend/` + SPA **SvelteKit** en
 `frontend/web/`, con **MySQL 8.0** y **JWT**. Un solo repositorio Git, en la raíz. Todo corre en
-`localhost`; no hay despliegue.
+`localhost` en desarrollo; hay un despliegue de uso personal en Azure (ver `deploy/` y `odd/tasks/despliegue.md`;
+publicar: `bash deploy/publicar.sh`).
 
 Alcance completo y consignas: `docs/`. Los documentos de trabajo en curso: `odd/tasks/`.
 
