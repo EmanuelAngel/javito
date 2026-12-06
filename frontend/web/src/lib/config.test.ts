@@ -22,3 +22,9 @@ describe('config', () => {
 		expect(urlDeArchivo('/uploads/avatares/x.png')).toBe(`${API_URL}/uploads/avatares/x.png`);
 	});
 });
+
+describe('config publicada', () => {
+	it('con la API en el mismo origen las rutas quedan relativas', () => {
+		expect(urlDeApi('javito.example', true)).toBe('');
+	});
+});
