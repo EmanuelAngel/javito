@@ -269,6 +269,7 @@ estado y pedidos afuera de la pantalla, piezas como componentes. Ver el issue #6
 
 ## Alcance y límite
 
-No es offline ni app móvil nativa · sin integración con calendarios externos · sin notificaciones
+No es offline ni app móvil nativa: se instala en el celular como PWA solo con
+`frontend/web/static/manifest.webmanifest` y sus íconos, sin service worker · sin integración con calendarios externos · sin notificaciones
 push ni temporizadores. El módulo de artículos es un agregado para cubrir los requisitos de cátedra
 de manejo de archivos y funciones por rol.
