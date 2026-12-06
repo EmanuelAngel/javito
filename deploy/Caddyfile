@@ -1,6 +1,12 @@
 javito-e5111c.chilecentral.cloudapp.azure.com {
 	encode gzip
 
+	# Uso personal: el registro público queda cerrado. Las cuentas se crean desde Administración.
+	@registro path /api/cuentas*
+	handle @registro {
+		respond 403
+	}
+
 	@api path /api/* /uploads/*
 	handle @api {
 		reverse_proxy 127.0.0.1:5256
