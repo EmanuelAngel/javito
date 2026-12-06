@@ -19,6 +19,7 @@
 		"format": "pnpm format:api && pnpm format:web",
 		"test:web": "pnpm --dir frontend/web exec vitest run",
 		"test:e2e": "pnpm --dir frontend/web test:e2e",
+		"build:azure": "pnpm --dir frontend/web build:azure",
 		"build:web": "pnpm --dir frontend/web build",
 		"db:reset": "mysql -u root -p < database.sql"
 	},

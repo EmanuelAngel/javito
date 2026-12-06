@@ -13,13 +13,14 @@
  * PC y la IP de la PC cuando el SPA se abre desde el celular (`pnpm dev:web --host`). Si el host
  * quedara fijo en `localhost`, desde el celular apuntaría al propio celular. El puerto no se adivina.
  */
-export function urlDeApi(host: string): string {
-	return `http://${host}:5256`;
+export function urlDeApi(host: string, mismoOrigen = false): string {
+	return mismoOrigen ? '' : `http://${host}:5256`;
 }
 
 const host = typeof location === 'undefined' ? 'localhost' : location.hostname;
 
-export const API_URL = urlDeApi(host);
+// El build publicado (`build:azure`) sirve SPA y API detrás del mismo proxy: las rutas van relativas.
+export const API_URL = urlDeApi(host, import.meta.env.MODE === 'azure');
 
 /**
  * Las rutas del almacén (`/uploads/avatares/…`) viajan relativas porque la base no sabe de puertos.

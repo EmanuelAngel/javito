@@ -1,0 +1,19 @@
+[Unit]
+Description=Javito WebAPI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=javito-app
+WorkingDirectory=/srv/javito/api
+ExecStart=/usr/bin/dotnet /srv/javito/api/Javito.Api.dll
+EnvironmentFile=/etc/javito/javito.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5256
+Environment=ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+Environment=Archivos__Ruta=/var/lib/javito/uploads
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
