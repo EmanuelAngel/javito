@@ -25,7 +25,7 @@ Rama `ci/workflow-de-chequeos`. Riesgo: item 5 (CI/entorno), con verificador ind
 - T2 (S4, inline): PR #121 y `gh run watch`. Run 47760655714 sobre `14d5ce7`: web 126/126, api
   261/261, e2e 12/12.
 - T3 (S5): descartada: el run pasó sin tocar `playwright.config.ts` ni otra config compartida.
-- T4 (item 5): verificador independiente (`gentle-ai-verify`) antes de dar el PR por listo.
+- T4 (item 5): `gentle-ai-verify`: PASS, S1-S6 cumplidas, sin bloqueantes (L5).
 - T5 (S1): checks obligatorios en la protección de `main`. Descartada por el usuario (L4).
 
 ## Log
@@ -37,3 +37,5 @@ Rama `ci/workflow-de-chequeos`. Riesgo: item 5 (CI/entorno), con verificador ind
   valor fijo del workflow; `Jwt:Clave` se genera al azar en cada run con `openssl rand` y se enmascara.
 - L4: el usuario: "No protejamos main, prefiero esa flexibilidad por si algo pasa. De todos modos soy el
   admin así que aunque hubiese protección igual la podría traspasar y estoy solo en el proyecto".
+- L5: verificador: PASS. Pendientes menores, no bloqueantes: acciones en tags y no en SHA, el paso de subir
+  el reporte nunca se ejecutó (sólo corre si algo falla), y que se use Edge se infiere (el log no lo nombra).
