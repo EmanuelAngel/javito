@@ -20,7 +20,9 @@ export function urlDeApi(host: string, mismoOrigen = false): string {
 const host = typeof location === 'undefined' ? 'localhost' : location.hostname;
 
 // El build publicado (`build:azure`) sirve SPA y API detrás del mismo proxy: las rutas van relativas.
-export const API_URL = urlDeApi(host, import.meta.env.MODE === 'azure');
+// El `?.` es necesario: Playwright importa este módulo en Node puro, fuera de Vite, donde `import.meta.env`
+// no existe. Sin él, cargar la configuración lanza TypeError y los e2e no se descubren.
+export const API_URL = urlDeApi(host, import.meta.env?.MODE === 'azure');
 
 /**
  * Las rutas del almacén (`/uploads/avatares/…`) viajan relativas porque la base no sabe de puertos.
