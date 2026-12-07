@@ -1,4 +1,5 @@
 ﻿<script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { Categoria } from '$lib/api/categorias';
 	import type { Habito } from '$lib/api/habitos';
 	import ChipDeCategoria from '$lib/components/chip-de-categoria.svelte';
@@ -107,6 +108,15 @@
 							>
 								Archivar
 							</Button>
+							<!-- El historial también es administración: revisar la consistencia de un hábito
+								no obliga a ir a la pantalla del historial y filtrarlo (HU-HIS-02). -->
+							<a
+								href={resolve('/(app)/historial/[id]', { id: String(habito.id) })}
+								aria-label="Historial de {habito.titulo}"
+								class="inline-flex h-7 flex-1 items-center justify-center rounded-md border border-border bg-transparent px-2.5 text-[0.8rem] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent hover:text-accent-foreground sm:flex-none"
+							>
+								Historial
+							</a>
 						</div>
 					</li>
 				{/each}
@@ -162,6 +172,15 @@
 							>
 								Reactivar
 							</Button>
+							<!-- Un archivado también se edita (L5): lo que no puede es marcarse. Su historial
+								sigue siendo consultable (HU-HAB-04), así que el enlace va igual acá. -->
+							<a
+								href={resolve('/(app)/historial/[id]', { id: String(habito.id) })}
+								aria-label="Historial de {habito.titulo}"
+								class="inline-flex h-7 flex-1 items-center justify-center rounded-md border border-border bg-transparent px-2.5 text-[0.8rem] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent hover:text-accent-foreground sm:flex-none"
+							>
+								Historial
+							</a>
 						</div>
 					</li>
 				{/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import MinusIcon from '@lucide/svelte/icons/minus';
 	import PlusIcon from '@lucide/svelte/icons/plus';
@@ -46,8 +47,16 @@
 <li class="flex flex-col gap-2.5 rounded-xl border border-border bg-card px-4 py-3">
 	<div class="flex items-center justify-between gap-3">
 		<div class="flex min-w-0 flex-col gap-1.5">
-			<!-- Sin `truncate`: los títulos del seed son largos y a 390px tienen que envolver, no cortarse. -->
-			<span class="leading-snug font-medium text-pretty">{habito.titulo}</span>
+			<!-- El título lleva al detalle histórico (HU-HIS-02): las zonas informativas de la fila
+				— nombre y semana — son el camino, sin un ícono que compita con el círculo de marcar.
+				Sin `truncate`: los títulos del seed son largos y a 390px tienen que envolver, no cortarse. -->
+			<a
+				href={resolve('/(app)/historial/[id]', { id: String(habito.id) })}
+				aria-label="Historial de {habito.titulo}"
+				class="leading-snug font-medium text-pretty underline-offset-4 hover:underline"
+			>
+				{habito.titulo}
+			</a>
 			<!-- Los hábitos diarios (11 de 14) sólo llevan la categoría: «todos los días» es lo esperable. -->
 			<div
 				class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground/85 dark:text-muted-foreground"
@@ -145,8 +154,16 @@
 		</div>
 	{/if}
 
-	<!-- La semana de la tarjeta: siete días con su marca, de lunes a domingo (HU-REG-04). -->
-	<SemanaDelHabito semana={habito.semana} hoy={fecha} />
+	<!-- La semana de la tarjeta (HU-REG-04) es también el atajo al historial: los días son lo
+		que el detalle histórico agranda. El envoltorio no la cambia: los pips siguen llevando su
+		estado sin depender del color, y el toque de marcar queda en el control propio. -->
+	<a
+		href={resolve('/(app)/historial/[id]', { id: String(habito.id) })}
+		aria-label="Ver historial de {habito.titulo}"
+		class="rounded-lg"
+	>
+		<SemanaDelHabito semana={habito.semana} hoy={fecha} />
+	</a>
 </li>
 
 <style>
