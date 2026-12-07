@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { DiaDelHistorial } from '$lib/api/historial';
 	import type { FrecuenciaDeHabito } from '$lib/api/habitos';
+	import type { DiaDelHistorial } from '$lib/api/historial';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { ESTADOS_DE_LA_CUADRICULA, semanasDelHistorial } from '$lib/cuadricula';
 
 	// El mapa de calor del detalle (HU-HIS-02, S6/S8), como el de GitHub: una columna por semana y un
@@ -17,39 +18,10 @@
 		dias.length <= 30 ? [22, 4] : dias.length <= 60 ? [18, 4] : [11, 3]
 	);
 
+	const DIAS_ROTULADOS = ['lun', '', 'mié', '', 'vie', '', ''];
+
 	// El último día de la ventana es hoy: se marca para ubicarse de un vistazo.
 	const hoy = $derived(dias.at(-1)?.fecha);
-
-	// El tooltip sigue al cursor y lee el texto de la celda de abajo (`data-tooltip`). Un solo par de
-	// oyentes sobre el grupo, en vez de uno por celda: el año son más de 350.
-	let tooltip = $state<{ texto: string; x: number; y: number } | null>(null);
-
-	function conTooltip(grupo: HTMLElement) {
-		function mover(evento: PointerEvent) {
-			const objetivo = (evento.target as Element).closest<HTMLElement>('[data-tooltip]');
-
-			tooltip = objetivo
-				? {
-						texto: objetivo.dataset.tooltip ?? '',
-						// Cerca del borde derecho se abre hacia la izquierda para no salirse de la ventana.
-						x: evento.clientX > window.innerWidth - 220 ? evento.clientX - 12 : evento.clientX + 12,
-						y: evento.clientY + 16
-					}
-				: null;
-		}
-
-		const salir = () => (tooltip = null);
-
-		grupo.addEventListener('pointermove', mover);
-		grupo.addEventListener('pointerleave', salir);
-
-		return () => {
-			grupo.removeEventListener('pointermove', mover);
-			grupo.removeEventListener('pointerleave', salir);
-		};
-	}
-
-	const DIAS_ROTULADOS = ['lun', '', 'mié', '', 'vie', '', ''];
 
 	// Lo reciente es lo que importa: si hay que desplazarse, se arranca en el último día. Leer `dias`
 	// dentro del attachment lo vuelve a correr al cambiar de período.
@@ -72,75 +44,70 @@
 				{/each}
 			</div>
 
-			<div
-				{@attach conTooltip}
-				class="flex gap-(--espacio)"
-				role="group"
-				aria-label="Los días del período, una columna por semana"
-			>
-				{#each semanas as semana (semana.clave)}
-					<div class="flex w-(--lado) flex-col gap-(--espacio)">
-						<span
-							class="h-[1.125rem] overflow-visible text-xs whitespace-nowrap text-muted-foreground"
-						>
-							{semana.mes ?? ''}
-						</span>
-
-						<!--
-							Cumplido se distingue por el relleno; vacío, por el borde; neutro, por el gris liso.
-							El color acompaña, nunca decide: cada celda dice su estado en la etiqueta y la
-							leyenda lo escribe con palabras (S8). Nada en rojo.
-						-->
-						{#each semana.celdas as celda, i (i)}
-							{#if celda}
-								<span
-									class="size-(--lado) rounded-[3px] border motion-safe:transition-transform motion-safe:hover:scale-125 {celda.fecha ===
-									hoy
-										? 'outline-2 outline-offset-1 outline-foreground'
-										: ''} {celda.estado === 'cumplido'
-										? 'border-primary bg-primary'
-										: celda.estado === 'vacio'
-											? 'border-border'
-											: 'border-muted bg-muted'}"
-									role="img"
-									aria-label={celda.etiqueta}
-									data-tooltip={celda.etiqueta}
-								></span>
-							{:else}
-								<span class="size-(--lado)" aria-hidden="true"></span>
-							{/if}
-						{/each}
-
-						{#if semana.conCuota !== null}
+			<Tooltip.Provider delayDuration={200}>
+				<div
+					class="flex gap-(--espacio)"
+					role="group"
+					aria-label="Los días del período, una columna por semana"
+				>
+					{#each semanas as semana (semana.clave)}
+						<div class="flex w-(--lado) flex-col gap-(--espacio)">
 							<span
-								class="mt-0.5 h-1.5 rounded-full motion-safe:transition-transform motion-safe:hover:scale-y-150 {semana.conCuota
-									? 'bg-accent-pine'
-									: 'bg-muted'}"
-								data-tooltip="{semana.marcas} de {cuota} en la semana"
-								role="img"
-								aria-label={semana.conCuota
-									? `Semana del ${semana.clave}: cuota cumplida, ${semana.marcas} de ${cuota}`
-									: `Semana del ${semana.clave}: cuota sin cumplir, ${semana.marcas} de ${cuota}`}
-							></span>
-						{/if}
-					</div>
-				{/each}
-			</div>
+								class="h-[1.125rem] overflow-visible text-xs whitespace-nowrap text-muted-foreground"
+							>
+								{semana.mes ?? ''}
+							</span>
+
+							<!--
+								Cumplido se distingue por el relleno; vacío, por el borde; neutro, por el gris liso.
+								El color acompaña, nunca decide: cada celda es un botón enfocable con su etiqueta y la
+								leyenda lo escribe con palabras (S8). Nada en rojo. El tooltip es el de shadcn y
+								abre también con teclado, al enfocar la celda.
+							-->
+							{#each semana.celdas as celda, i (i)}
+								{#if celda}
+									<Tooltip.Root>
+										<Tooltip.Trigger
+											class="size-(--lado) appearance-none rounded-[3px] border p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-safe:transition-transform motion-safe:hover:scale-125 {celda.fecha ===
+											hoy
+												? 'ring-2 ring-foreground'
+												: ''} {celda.estado === 'cumplido'
+												? 'border-primary bg-primary'
+												: celda.estado === 'vacio'
+													? 'border-border'
+													: 'border-muted bg-muted'}"
+											role="img"
+											aria-label={celda.etiqueta}
+										></Tooltip.Trigger>
+										<Tooltip.Content sideOffset={6} class="px-2 py-1">
+											{celda.etiqueta}
+										</Tooltip.Content>
+									</Tooltip.Root>
+								{:else}
+									<span class="size-(--lado)" aria-hidden="true"></span>
+								{/if}
+							{/each}
+
+							{#if semana.conCuota !== null}
+								<Tooltip.Root>
+									<Tooltip.Trigger
+										class="mt-0.5 block h-1.5 w-full appearance-none rounded-full p-0 outline-none focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-transform motion-safe:hover:scale-y-150 {semana.conCuota
+											? 'bg-accent-pine'
+											: 'bg-muted'}"
+										role="img"
+										aria-label="Semana del {semana.clave}: {semana.marcas} de {cuota}"
+									></Tooltip.Trigger>
+									<Tooltip.Content sideOffset={6} class="px-2 py-1">
+										{semana.marcas} de {cuota} en la semana
+									</Tooltip.Content>
+								</Tooltip.Root>
+							{/if}
+						</div>
+					{/each}
+				</div>
+			</Tooltip.Provider>
 		</div>
 	</div>
-
-	{#if tooltip}
-		<div
-			class="pointer-events-none fixed z-50 -translate-y-0 rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-md {tooltip.x <
-			window.innerWidth - 220
-				? ''
-				: '-translate-x-full'}"
-			style="left: {tooltip.x}px; top: {tooltip.y}px;"
-			aria-hidden="true"
-		>
-			{tooltip.texto}
-		</div>
-	{/if}
 
 	<ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
 		{#each ESTADOS_DE_LA_CUADRICULA.filter((e) => cuota === null || e.estado !== 'vacio') as estado (estado.estado)}
