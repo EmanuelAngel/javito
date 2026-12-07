@@ -16,7 +16,7 @@ public sealed record OpcionesDeJwt(string Clave, string Emisor, string Audiencia
 {
     public const string Seccion = "Jwt";
 
-    public const int HorasPorDefecto = 8;
+    public const int HorasPorDefecto = 24;
 
     public const int BytesMinimosDeClave = 32;
 

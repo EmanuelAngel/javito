@@ -185,7 +185,7 @@ Playwright queda como artefacto del run. Documento de trabajo: `odd/tasks/ci.md`
   El id del usuario se lee del token con `ReclamosDeSesion.TryUsuarioId(User, out var id)`: parsear el
   `sub` a mano en el controlador es la otra forma de duplicar el mismo 401, porque cada copia se
   acuerda de un texto distinto.
-  `Jwt:Clave` vive en `dotnet user-secrets`; sin ella la API **no arranca**. La sesión dura 8 h sin
+  `Jwt:Clave` vive en `dotnet user-secrets`; sin ella la API **no arranca**. La sesión dura 24 h sin
   refresh y `activo` se valida **solo en el login**: el token vale lo que dura.
   `MapInboundClaims = false` y `RoleClaimType = "rol"` son obligatorios: sin lo primero ASP.NET Core
   remapea los claims, sin lo segundo `[Authorize(Roles=...)]` no encuentra el rol. Los nombres de rol
