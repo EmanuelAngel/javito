@@ -4,10 +4,10 @@
 	import { onMount } from 'svelte';
 	import { estadoDelCatalogo } from '$lib/catalogo-de-articulos.svelte';
 	import CatalogoVacio from '$lib/components/catalogo-vacio.svelte';
+	import FiltroDeCategorias from '$lib/components/filtro-de-categorias.svelte';
 	import GrillaDeArticulos from '$lib/components/grilla-de-articulos.svelte';
 	import { Alert, AlertAction, AlertDescription } from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { NativeSelect, NativeSelectOption } from '$lib/components/ui/native-select/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import { leerEnteroPositivo, leerPagina } from '$lib/paginado.svelte';
 
@@ -22,6 +22,10 @@
 	const cargando = $derived(categorias.cargando || catalogo.estado.cargando);
 	const mensajeError = $derived(categorias.error || catalogo.estado.mensajeError);
 
+	// El destacado es el primero de la primera página sin filtro: en una página interior o dentro de
+	// una categoría, el orden ya lo dice todo y ninguna tarjeta tiene por qué gritar.
+	const destacarElPrimero = $derived(pagina === 1 && categoriaId === null);
+
 	onMount(() => void pantalla.cargarCategorias());
 
 	// Sigue página y filtro, y nada más: `cargar` sólo escribe estado y no se vuelve a disparar.
@@ -35,11 +39,8 @@
 	const irAPagina = (destino: number) => pantalla.navegar({ categoriaId, pagina: destino });
 
 	// Cambiar el filtro vuelve a la página 1: la 3 de todo el catálogo no es la 3 de una categoría.
-	function elegirCategoria(evento: Event) {
-		const valor = (evento.currentTarget as HTMLSelectElement).value;
-
-		pantalla.navegar({ categoriaId: valor === '' ? null : Number(valor), pagina: 1 });
-	}
+	const elegirCategoria = (destino: number | null) =>
+		pantalla.navegar({ categoriaId: destino, pagina: 1 });
 </script>
 
 <svelte:head>
@@ -49,9 +50,11 @@
 <main class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-10">
 	<header class="flex flex-col gap-1">
 		<h1 class="text-3xl font-semibold tracking-tight">Artículos</h1>
-		{#if catalogo.estado.pagina && !cargando}
+		<!-- Mientras carga queda el total anterior, atenuado: si la línea desapareciera, todo lo de
+		     abajo subiría y volvería a bajar al llegar la respuesta. -->
+		{#if catalogo.estado.pagina}
 			{@const total = catalogo.estado.pagina.totalDeRegistros}
-			<p class="text-sm text-muted-foreground">
+			<p class="text-sm text-muted-foreground transition-opacity {cargando ? 'opacity-50' : ''}">
 				{total}
 				{total === 1 ? 'artículo' : 'artículos'}
 				{categoriaId === null ? 'en total' : 'en esta categoría'}
@@ -59,21 +62,11 @@
 		{/if}
 	</header>
 
-	<!-- Un desplegable con las activas: las categorías nunca se buscan ni se paginan (ux-brief.md). -->
-	<div class="flex flex-col gap-1.5 sm:max-w-xs">
-		<label class="text-sm font-medium" for="catalogo-categoria">Categoría</label>
-		<NativeSelect
-			id="catalogo-categoria"
-			class="w-full"
-			value={categoriaId === null ? '' : String(categoriaId)}
-			onchange={elegirCategoria}
-		>
-			<NativeSelectOption value="">Todas las categorías</NativeSelectOption>
-			{#each categorias.lista as categoria (categoria.id)}
-				<NativeSelectOption value={categoria.id}>{categoria.nombre}</NativeSelectOption>
-			{/each}
-		</NativeSelect>
-	</div>
+	<FiltroDeCategorias
+		categorias={categorias.lista}
+		seleccionada={categoriaId}
+		alElegir={elegirCategoria}
+	/>
 
 	{#if mensajeError}
 		<Alert variant="destructive" role="alert">
@@ -105,6 +98,7 @@
 				<GrillaDeArticulos
 					{actual}
 					{cargando}
+					{destacarElPrimero}
 					categoriaDe={pantalla.nombreDe}
 					detalleDe={(id) => pantalla.detalleDe(id, { categoriaId, pagina })}
 					alCambiarDePagina={irAPagina}
