@@ -1,7 +1,7 @@
 name: CI
 
-# Corre en cada PR contra main. Para que bloquee el merge, los tres jobs tienen que figurar como checks
-# obligatorios en la protección de la rama main (configuración del repositorio, no de este archivo).
+# Corre en cada PR contra main y marca el PR en rojo si algo falla. Es un aviso, no una barrera: main no
+# tiene regla de protección a propósito (ver odd/tasks/ci.md, L4).
 on:
   pull_request:
     branches: [main]

@@ -5,7 +5,8 @@ Rama `ci/workflow-de-chequeos`. Riesgo: item 5 (CI/entorno), con verificador ind
 
 ## Specs
 
-- S1: "Quiero uno en GitHub Actions que corra en cada PR contra `main` y bloquee el merge si algo falla."
+- S1: "Quiero uno en GitHub Actions que corra en cada PR contra `main`" y lo marque en rojo si algo falla.
+  Sin protección de `main` (L4): el CI avisa, no bloquea.
 - S2: alcance elegido: "3. Todo, e2e incluido: MySQL, secretos y navegador (msedge en Linux o pasar a
   chromium en CI)." Entran `lint:web`, `lint:api`, `check:web`, `check:api`, `test:web`, `build:web` y
   `test:e2e`.
@@ -20,12 +21,12 @@ Rama `ci/workflow-de-chequeos`. Riesgo: item 5 (CI/entorno), con verificador ind
 ## Tasks
 
 - T1 (S1-S3, S6, inline): `.github/workflows/ci.yml` con los jobs `web`, `api` y `e2e`; MySQL como
-  servicio descartable, sin secrets de GitHub.
-- T2 (S4, inline): PR real y `gh run watch` hasta un run en verde; se diagnostica cualquier falla.
-- T3 (S5): sólo si T2 obliga a tocar config compartida; verificar `pnpm test:e2e` local en Windows.
+  servicio descartable, sin secrets de GitHub. Commits `706b868` y `14d5ce7` (acciones en node24).
+- T2 (S4, inline): PR #121 y `gh run watch`. Run 47760655714 sobre `14d5ce7`: web 126/126, api
+  261/261, e2e 12/12.
+- T3 (S5): descartada: el run pasó sin tocar `playwright.config.ts` ni otra config compartida.
 - T4 (item 5): verificador independiente (`gentle-ai-verify`) antes de dar el PR por listo.
-- T5 (S1): checks obligatorios en la protección de `main`. Es un cambio en la configuración del repo y lo
-  decide el usuario.
+- T5 (S1): checks obligatorios en la protección de `main`. Descartada por el usuario (L4).
 
 ## Log
 
@@ -34,3 +35,5 @@ Rama `ci/workflow-de-chequeos`. Riesgo: item 5 (CI/entorno), con verificador ind
 - L2: decisión de alcance: opción 3, "Todo, e2e incluido (recomendada)".
 - L3: sin secrets de GitHub: el MySQL del runner es un contenedor descartable, así que su contraseña es un
   valor fijo del workflow; `Jwt:Clave` se genera al azar en cada run con `openssl rand` y se enmascara.
+- L4: el usuario: "No protejamos main, prefiero esa flexibilidad por si algo pasa. De todos modos soy el
+  admin así que aunque hubiese protección igual la podría traspasar y estoy solo en el proyecto".
