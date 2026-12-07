@@ -17,6 +17,38 @@
 		dias.length <= 30 ? [22, 4] : dias.length <= 60 ? [18, 4] : [11, 3]
 	);
 
+	// El último día de la ventana es hoy: se marca para ubicarse de un vistazo.
+	const hoy = $derived(dias.at(-1)?.fecha);
+
+	// El tooltip sigue al cursor y lee el texto de la celda de abajo (`data-tooltip`). Un solo par de
+	// oyentes sobre el grupo, en vez de uno por celda: el año son más de 350.
+	let tooltip = $state<{ texto: string; x: number; y: number } | null>(null);
+
+	function conTooltip(grupo: HTMLElement) {
+		function mover(evento: PointerEvent) {
+			const objetivo = (evento.target as Element).closest<HTMLElement>('[data-tooltip]');
+
+			tooltip = objetivo
+				? {
+						texto: objetivo.dataset.tooltip ?? '',
+						// Cerca del borde derecho se abre hacia la izquierda para no salirse de la ventana.
+						x: evento.clientX > window.innerWidth - 220 ? evento.clientX - 12 : evento.clientX + 12,
+						y: evento.clientY + 16
+					}
+				: null;
+		}
+
+		const salir = () => (tooltip = null);
+
+		grupo.addEventListener('pointermove', mover);
+		grupo.addEventListener('pointerleave', salir);
+
+		return () => {
+			grupo.removeEventListener('pointermove', mover);
+			grupo.removeEventListener('pointerleave', salir);
+		};
+	}
+
 	const DIAS_ROTULADOS = ['lun', '', 'mié', '', 'vie', '', ''];
 
 	// Lo reciente es lo que importa: si hay que desplazarse, se arranca en el último día. Leer `dias`
@@ -28,7 +60,7 @@
 </script>
 
 <div class="flex flex-col gap-3" style="--lado: {lado}px; --espacio: {espacio}px;">
-	<div {@attach alFinal} class="overflow-x-auto pb-1">
+	<div {@attach alFinal} class="overflow-x-auto py-1">
 		<div class="flex w-max gap-[6px]">
 			<!-- Los rótulos de los días, fijos al desplazarse. Ocultos al lector: cada celda ya dice su fecha. -->
 			<div
@@ -41,6 +73,7 @@
 			</div>
 
 			<div
+				{@attach conTooltip}
 				class="flex gap-(--espacio)"
 				role="group"
 				aria-label="Los días del período, una columna por semana"
@@ -61,14 +94,17 @@
 						{#each semana.celdas as celda, i (i)}
 							{#if celda}
 								<span
-									class="size-(--lado) rounded-[3px] border {celda.estado === 'cumplido'
+									class="size-(--lado) rounded-[3px] border motion-safe:transition-transform motion-safe:hover:scale-125 {celda.fecha ===
+									hoy
+										? 'outline-2 outline-offset-1 outline-foreground'
+										: ''} {celda.estado === 'cumplido'
 										? 'border-primary bg-primary'
 										: celda.estado === 'vacio'
 											? 'border-border'
 											: 'border-muted bg-muted'}"
 									role="img"
 									aria-label={celda.etiqueta}
-									title={celda.etiqueta}
+									data-tooltip={celda.etiqueta}
 								></span>
 							{:else}
 								<span class="size-(--lado)" aria-hidden="true"></span>
@@ -77,7 +113,10 @@
 
 						{#if semana.conCuota !== null}
 							<span
-								class="mt-0.5 h-1.5 rounded-full {semana.conCuota ? 'bg-accent-pine' : 'bg-muted'}"
+								class="mt-0.5 h-1.5 rounded-full motion-safe:transition-transform motion-safe:hover:scale-y-150 {semana.conCuota
+									? 'bg-accent-pine'
+									: 'bg-muted'}"
+								data-tooltip="{semana.marcas} de {cuota} en la semana"
 								role="img"
 								aria-label={semana.conCuota
 									? `Semana del ${semana.clave}: cuota cumplida, ${semana.marcas} de ${cuota}`
@@ -89,6 +128,19 @@
 			</div>
 		</div>
 	</div>
+
+	{#if tooltip}
+		<div
+			class="pointer-events-none fixed z-50 -translate-y-0 rounded-md bg-foreground px-2 py-1 text-xs text-background shadow-md {tooltip.x <
+			window.innerWidth - 220
+				? ''
+				: '-translate-x-full'}"
+			style="left: {tooltip.x}px; top: {tooltip.y}px;"
+			aria-hidden="true"
+		>
+			{tooltip.texto}
+		</div>
+	{/if}
 
 	<ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
 		{#each ESTADOS_DE_LA_CUADRICULA.filter((e) => cuota === null || e.estado !== 'vacio') as estado (estado.estado)}
