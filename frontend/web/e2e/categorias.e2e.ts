@@ -71,7 +71,12 @@ test('la Puerta 1 de punta a punta: guard, login y ABM de categorías', async ({
 	await fila.getByRole('button', { name: 'Reactivar' }).click();
 	await expect(fila.getByText('Activa', { exact: true })).toBeVisible();
 
-	// 9. Salir descarta la sesión, y la ruta privada vuelve a pedir login.
+	// 9. Se deja inactiva, como dice el encabezado: la baja es lógica y la fila queda para la próxima
+	//    corrida. Es el último cambio de estado; lo que sigue sólo cierra la sesión.
+	await fila.getByRole('button', { name: 'Desactivar' }).click();
+	await expect(fila.getByText('Inactiva', { exact: true })).toBeVisible();
+
+	// 10. Salir descarta la sesión, y la ruta privada vuelve a pedir login.
 	await page.getByRole('button', { name: 'Salir' }).click();
 	await expect(page).toHaveURL(/\/login$/);
 

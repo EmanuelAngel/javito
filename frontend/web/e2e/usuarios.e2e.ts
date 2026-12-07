@@ -53,7 +53,10 @@ test('el listado de usuarios: búsqueda, estado y guard de rol', async ({ page }
 
 	await expect(page).toHaveURL(/\/admin\/usuarios$/);
 	await expect(page.getByRole('heading', { name: 'Usuarios' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Usuarios' })).toBeVisible();
+	// El enlace vive adentro del desplegable de Administración (PR #119): se abre, se verifica y se cierra.
+	await page.getByRole('button', { name: 'Administración' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Usuarios' })).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	// 3. Cada cuenta del seed se busca por su email y aparece con nombre, rol y estado. No se afirma
 	//    sobre la primera página: el listado va de la cuenta más nueva a la más vieja (id descendente),
@@ -207,6 +210,30 @@ test('la edición de los datos de un usuario', async ({ page }) => {
 	});
 	expect([201, 409]).toContain(asegurada.status());
 
+	// Si una corrida anterior cayó antes de restaurar el nombre, la cuenta queda con el editado: se
+	// devuelve al del alta por la API. Así el paso 3 no depende de lo que dejó la corrida anterior.
+	const cabeceras = { Authorization: `Bearer ${token}` };
+	const busqueda = await page.request.get(
+		`${API_URL}/api/usuarios?q=${encodeURIComponent(ALTA.email)}`,
+		{ headers: cabeceras }
+	);
+	expect(busqueda.ok()).toBe(true);
+
+	const { elementos } = (await busqueda.json()) as {
+		elementos: { id: number; nombre: string; email: string }[];
+	};
+	const cuenta = elementos.find((usuario) => usuario.email === ALTA.email);
+
+	expect(cuenta).toBeDefined();
+	if (cuenta && cuenta.nombre !== NOMBRE_RESTAURADO) {
+		const restaurada = await page.request.put(`${API_URL}/api/usuarios/${cuenta.id}`, {
+			headers: cabeceras,
+			data: { nombre: NOMBRE_RESTAURADO, email: ALTA.email }
+		});
+
+		expect(restaurada.status()).toBe(200);
+	}
+
 	await page.goto('/admin/usuarios');
 	await page.getByLabel('Buscar').fill(ALTA.email);
 	await page.getByRole('button', { name: 'Buscar' }).click();
@@ -231,6 +258,12 @@ test('la edición de los datos de un usuario', async ({ page }) => {
 	await page.getByRole('button', { name: 'Guardar cambios' }).click();
 
 	await expect(page).toHaveURL(/\/admin\/usuarios$/);
+
+	// La cuenta se busca por email y no por posición: el listado sin filtro va de la más nueva a la más
+	// vieja, y cuántas cuentas hay en la base cambia de una corrida a otra.
+	await page.getByLabel('Buscar').fill(ALTA.email);
+	await page.getByRole('button', { name: 'Buscar' }).click();
+
 	await expect(
 		page.getByRole('row', { name: new RegExp(ALTA.email) }).getByText(NOMBRE_EDITADO)
 	).toBeVisible();
