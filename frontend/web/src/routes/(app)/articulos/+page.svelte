@@ -50,9 +50,11 @@
 <main class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-10">
 	<header class="flex flex-col gap-1">
 		<h1 class="text-3xl font-semibold tracking-tight">Artículos</h1>
-		{#if catalogo.estado.pagina && !cargando}
+		<!-- Mientras carga queda el total anterior, atenuado: si la línea desapareciera, todo lo de
+		     abajo subiría y volvería a bajar al llegar la respuesta. -->
+		{#if catalogo.estado.pagina}
 			{@const total = catalogo.estado.pagina.totalDeRegistros}
-			<p class="text-sm text-muted-foreground">
+			<p class="text-sm text-muted-foreground transition-opacity {cargando ? 'opacity-50' : ''}">
 				{total}
 				{total === 1 ? 'artículo' : 'artículos'}
 				{categoriaId === null ? 'en total' : 'en esta categoría'}
