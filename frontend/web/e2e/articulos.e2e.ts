@@ -86,7 +86,7 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 
 	// 2. Las tarjetas del seed, miradas por categoría: título, resumen, nombre de la categoría, la
 	//    fecha como dd/mm/aaaa y ninguna portada (el seed las deja en NULL).
-	await page.getByLabel('Categoría').selectOption({ label: OTRA_CATEGORIA });
+	await elegirFiltroDeCategoria(page, OTRA_CATEGORIA);
 	await expect(page).toHaveURL(/categoriaId=\d+/);
 
 	const delSeed = tarjeta(page, DEL_SEED.titulo);
@@ -99,7 +99,10 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	await expect(delSeed).not.toContainText(DEL_SEED.cuerpo);
 	await expect(delSeed).not.toContainText('**');
 
-	await expect(delSeed.getByRole('img', { name: 'Sin portada' })).toBeVisible();
+	// Sin portada la tarjeta no dibuja ninguna imagen: el color de su categoría es la franja de acento que
+	// la identifica (#117).
+	await expect(delSeed.locator('[data-slot="acento-de-categoria"]')).toBeVisible();
+	await expect(delSeed.locator('img')).toHaveCount(0);
 
 	// La fecha se muestra dd/mm/aaaa y es la misma que viaja en el atributo `datetime` (aaaa-mm-dd):
 	// el corte lo hace la tarjeta, no la zona horaria del navegador.
@@ -162,10 +165,14 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	const hoyEnLaApi = enFormatoDeLaApi(new Date());
 
 	await expect(primero.locator('time')).toHaveAttribute('datetime', hoyEnLaApi);
-	await expect(primero.locator('time')).toHaveText(enFormatoDeTarjeta(hoyEnLaApi));
+	// Lo de hoy se dice en palabras («hoy»); el dd/mm/aaaa completo queda en el `title`.
+	await expect(primero.locator('time')).toHaveText('hoy');
+	await expect(primero.locator('time')).toHaveAttribute('title', enFormatoDeTarjeta(hoyEnLaApi));
 
 	// Y la portada que se subió se sirve desde el almacén de la WebAPI.
-	const portada = primero.getByRole('img', { name: `Portada de ${TITULO}` });
+	// La tarjeta trae la portada como imagen decorativa (alt vacío): no tiene nombre accesible, así que se
+	// busca por la etiqueta.
+	const portada = primero.locator('img');
 
 	await expect(portada).toBeVisible();
 	await expect(portada).toHaveAttribute(
@@ -178,11 +185,11 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	expect(await portada.evaluate((imagen) => (imagen as HTMLImageElement).naturalWidth)).toBe(1);
 
 	// 7. El filtro por categoría es del servidor: en otra categoría el artículo no está…
-	await page.getByLabel('Categoría').selectOption({ label: OTRA_CATEGORIA });
+	await elegirFiltroDeCategoria(page, OTRA_CATEGORIA);
 	await expect(tarjeta(page, TITULO)).toHaveCount(0);
 
 	// …y en la suya vuelve a estar primero, que es el orden de la historia.
-	await page.getByLabel('Categoría').selectOption({ label: CATEGORIA });
+	await elegirFiltroDeCategoria(page, CATEGORIA);
 	await expect(tarjeta(page, TITULO)).toBeVisible();
 	await expect(page.locator('main ul > li').first()).toContainText(TITULO);
 
@@ -393,9 +400,29 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	// El rechazo no dejó fila: el título rechazado no aparece en el catálogo, ni siquiera en su
 	// categoría. (Si el servidor hubiera guardado antes de autorizar, acá estaría.)
 	await page.goto('/articulos');
-	await page.getByLabel('Categoría').selectOption({ label: CATEGORIA });
+	await elegirFiltroDeCategoria(page, CATEGORIA);
 	await expect(tarjeta(page, TITULO_RECHAZADO)).toHaveCount(0);
 });
+
+/**
+ * Elige una categoría en el filtro del catálogo. El control depende de cuántas categorías haya
+ * (filtro-de-categorias.svelte, `MAXIMO_DE_PASTILLAS` = 8): hasta 8 son pastillas (botones dentro de
+ * un `role="group"`) y a partir de 9 es un `<select>`. La prueba no fija cuál espera: mira cuál
+ * se renderizó y actúa sobre ese, así no se rompe si cambia el número de categorías o el umbral.
+ */
+async function elegirFiltroDeCategoria(page: Page, nombre: string) {
+	const desplegable = page.locator('select#catalogo-categoria');
+	const pastillas = page.locator('[role="group"][aria-labelledby="catalogo-categoria"]');
+
+	await expect(desplegable.or(pastillas)).toBeVisible();
+
+	if (await desplegable.isVisible()) {
+		await desplegable.selectOption({ label: nombre });
+		return;
+	}
+
+	await pastillas.getByRole('button', { name: nombre, exact: true }).click();
+}
 
 /** Abre el desplegable de Administración del header; los enlaces de ese rol viven adentro. */
 async function abrirAdministracion(page: Page) {
