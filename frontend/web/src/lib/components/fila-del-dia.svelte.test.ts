@@ -128,6 +128,37 @@ describe('fila del día', () => {
 		});
 	});
 
+	// El acceso al historial (HU-HIS-02) son las dos zonas informativas de la fila: el título y la
+	// franja de la semana. No hay ícono flotante que compita con el círculo de marcado, y el toque
+	// de marcar queda siempre en el propio control.
+	describe('acceso al historial', () => {
+		it('el título es un enlace al detalle histórico, con href resuelto por id', () => {
+			const raiz = montar(semanal(0));
+			const enlace = raiz.querySelector<HTMLAnchorElement>(
+				'a[aria-label="Historial de Ejercicio pesado"]'
+			);
+
+			expect(enlace?.textContent?.trim()).toBe('Ejercicio pesado');
+			expect(enlace?.getAttribute('href')).toContain('/historial/12');
+		});
+
+		it('la franja de la semana también abre el historial', () => {
+			const raiz = montar(semanal(1));
+			const enlace = raiz.querySelector<HTMLAnchorElement>(
+				'a[aria-label="Ver historial de Ejercicio pesado"]'
+			);
+
+			expect(enlace?.getAttribute('href')).toContain('/historial/12');
+			expect(enlace?.querySelector('[role="group"]')).not.toBeNull();
+		});
+
+		it('un contador también tiene los dos caminos, aunque no tenga toggle', () => {
+			const raiz = montar(diario({ tipo: 'contador', meta: 8, unidad: 'vasos' }));
+
+			expect(raiz.querySelectorAll('a[href*="/historial/"]')).toHaveLength(2);
+		});
+	});
+
 	describe('frecuencia diaria (S4)', () => {
 		it('no repite «Todos los días»: sólo queda la categoría en la línea de meta', () => {
 			const raiz = montar(diario());
