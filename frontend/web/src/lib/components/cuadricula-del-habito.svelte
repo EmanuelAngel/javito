@@ -1,52 +1,133 @@
 <script lang="ts">
+	import type { FrecuenciaDeHabito } from '$lib/api/habitos';
 	import type { DiaDelHistorial } from '$lib/api/historial';
-	import { cuadriculaDeDias, ESTADOS_DE_LA_CUADRICULA } from '$lib/cuadricula';
+	import * as Tooltip from '$lib/components/ui/tooltip';
+	import { ESTADOS_DE_LA_CUADRICULA, semanasDelHistorial } from '$lib/cuadricula';
 
-	// La cuadrícula del detalle (HU-HIS-02, S6/S8): los días del período, siete por fila. No sabe
-	// pedir ni elegir el período: recibe los días ya decididos por el servidor y los pinta.
-	let { dias }: { dias: DiaDelHistorial[] } = $props();
+	// El mapa de calor del detalle (HU-HIS-02, S6/S8), como el de GitHub: una columna por semana y un
+	// renglón por día, de lunes a domingo. No sabe pedir ni elegir el período: recibe los días ya
+	// decididos por el servidor y los pinta. Un hábito semanal suma, debajo de cada columna, si la
+	// semana alcanzó su cuota, porque su unidad es la semana y no el día.
+	let { dias, frecuencia }: { dias: DiaDelHistorial[]; frecuencia: FrecuenciaDeHabito } = $props();
 
-	const celdas = $derived(cuadriculaDeDias(dias));
+	const cuota = $derived(frecuencia.tipo === 'semanal' ? (frecuencia.veces ?? 1) : null);
+	const semanas = $derived(semanasDelHistorial(dias, cuota));
+
+	// Menos días, celdas más grandes: el mes se lee de cerca y el año entra sin desplazarse.
+	const [lado, espacio] = $derived(
+		dias.length <= 30 ? [22, 4] : dias.length <= 60 ? [18, 4] : [11, 3]
+	);
+
+	const DIAS_ROTULADOS = ['lun', '', 'mié', '', 'vie', '', ''];
+
+	// El último día de la ventana es hoy: se marca para ubicarse de un vistazo.
+	const hoy = $derived(dias.at(-1)?.fecha);
+
+	// Lo reciente es lo que importa: si hay que desplazarse, se arranca en el último día. Leer `dias`
+	// dentro del attachment lo vuelve a correr al cambiar de período.
+	function alFinal(elemento: HTMLElement) {
+		void dias;
+		elemento.scrollLeft = elemento.scrollWidth;
+	}
 </script>
 
-<!--
-	Los días van como grupo con etiqueta y una imagen por celda, no como lista: es el mismo molde que
-	la semana de la tarjeta (`semana-del-habito.svelte`), para no sumar un `listitem` por día.
--->
-<div class="flex flex-col gap-3">
-	<div class="inline-grid grid-cols-7 gap-1" role="group" aria-label="Los días del período">
-		<!--
-			Cumplido se distingue por la tilde y el relleno; vacío y neutro, por su marca. El color
-			acompaña, nunca decide: la etiqueta y la leyenda dicen la palabra (S8). Nada en rojo.
-		-->
-		{#each celdas as celda (celda.clave)}
-			<span
-				class="flex size-6 items-center justify-center rounded-md border text-xs font-medium {celda.estado ===
-				'cumplido'
-					? 'border-primary bg-primary text-primary-foreground'
-					: 'border-border text-muted-foreground'}"
-				role="img"
-				aria-label={celda.etiqueta}
+<div class="flex flex-col gap-3" style="--lado: {lado}px; --espacio: {espacio}px;">
+	<div {@attach alFinal} class="overflow-x-auto py-1">
+		<div class="flex w-max gap-[6px]">
+			<!-- Los rótulos de los días, fijos al desplazarse. Ocultos al lector: cada celda ya dice su fecha. -->
+			<div
+				class="sticky left-0 z-10 flex flex-col gap-(--espacio) bg-card pt-[calc(1.125rem+var(--espacio))] text-[0.7rem] text-muted-foreground"
+				aria-hidden="true"
 			>
-				{celda.marca}
-			</span>
-		{/each}
+				{#each DIAS_ROTULADOS as rotulo, i (i)}
+					<span class="flex h-(--lado) w-7 items-center leading-none">{rotulo}</span>
+				{/each}
+			</div>
+
+			<Tooltip.Provider delayDuration={200}>
+				<div
+					class="flex gap-(--espacio)"
+					role="group"
+					aria-label="Los días del período, una columna por semana"
+				>
+					{#each semanas as semana (semana.clave)}
+						<div class="flex w-(--lado) flex-col gap-(--espacio)">
+							<span
+								class="h-[1.125rem] overflow-visible text-xs whitespace-nowrap text-muted-foreground"
+							>
+								{semana.mes ?? ''}
+							</span>
+
+							<!--
+								Cumplido se distingue por el relleno; vacío, por el borde; neutro, por el gris liso.
+								El color acompaña, nunca decide: cada celda es un botón enfocable con su etiqueta y la
+								leyenda lo escribe con palabras (S8). Nada en rojo. El tooltip es el de shadcn y
+								abre también con teclado, al enfocar la celda.
+							-->
+							{#each semana.celdas as celda, i (i)}
+								{#if celda}
+									<Tooltip.Root>
+										<Tooltip.Trigger
+											class="size-(--lado) appearance-none rounded-[3px] border p-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring motion-safe:transition-transform motion-safe:hover:scale-125 {celda.fecha ===
+											hoy
+												? 'ring-2 ring-foreground'
+												: ''} {celda.estado === 'cumplido'
+												? 'border-primary bg-primary'
+												: celda.estado === 'vacio'
+													? 'border-border'
+													: 'border-muted bg-muted'}"
+											role="img"
+											aria-label={celda.etiqueta}
+										></Tooltip.Trigger>
+										<Tooltip.Content sideOffset={6} class="px-2 py-1">
+											{celda.etiqueta}
+										</Tooltip.Content>
+									</Tooltip.Root>
+								{:else}
+									<span class="size-(--lado)" aria-hidden="true"></span>
+								{/if}
+							{/each}
+
+							{#if semana.conCuota !== null}
+								<Tooltip.Root>
+									<Tooltip.Trigger
+										class="mt-0.5 block h-1.5 w-full appearance-none rounded-full p-0 outline-none focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-transform motion-safe:hover:scale-y-150 {semana.conCuota
+											? 'bg-accent-pine'
+											: 'bg-muted'}"
+										role="img"
+										aria-label="Semana del {semana.clave}: {semana.marcas} de {cuota}"
+									></Tooltip.Trigger>
+									<Tooltip.Content sideOffset={6} class="px-2 py-1">
+										{semana.marcas} de {cuota} en la semana
+									</Tooltip.Content>
+								</Tooltip.Root>
+							{/if}
+						</div>
+					{/each}
+				</div>
+			</Tooltip.Provider>
+		</div>
 	</div>
 
 	<ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-		{#each ESTADOS_DE_LA_CUADRICULA as estado (estado.estado)}
+		{#each ESTADOS_DE_LA_CUADRICULA.filter((e) => cuota === null || e.estado !== 'vacio') as estado (estado.estado)}
 			<li class="flex items-center gap-1.5">
 				<span
-					class="flex size-4 items-center justify-center rounded border text-[0.65rem] {estado.estado ===
-					'cumplido'
-						? 'border-primary bg-primary text-primary-foreground'
-						: 'border-border'}"
+					class="size-3 rounded-[3px] border {estado.estado === 'cumplido'
+						? 'border-primary bg-primary'
+						: estado.estado === 'vacio'
+							? 'border-border'
+							: 'border-muted bg-muted'}"
 					aria-hidden="true"
-				>
-					{estado.marca}
-				</span>
+				></span>
 				{estado.palabra}
 			</li>
 		{/each}
+		{#if cuota !== null}
+			<li class="flex items-center gap-1.5">
+				<span class="h-1.5 w-4 rounded-full bg-accent-pine" aria-hidden="true"></span>
+				semana con la cuota ({cuota})
+			</li>
+		{/if}
 	</ul>
 </div>
