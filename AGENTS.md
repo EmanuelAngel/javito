@@ -108,6 +108,16 @@ pruebas quedan afuera a propósito: son verificaciones de cierre (`pnpm check`),
 
 `commit-msg` corre `commitlint`.
 
+## CI
+
+`.github/workflows/ci.yml` corre en cada PR contra `main`, en tres jobs: `web` (`lint:web`,
+`check:web`, `test:web`, `build:web`), `api` (`lint:api`, `check:api`) y `e2e` (`test:e2e`). Llama a
+los mismos scripts de `package.json`, así que si un comando cambia, el CI cambia con él. `api` y `e2e`
+levantan un MySQL 8 descartable como servicio; la contraseña es un valor fijo del workflow y `Jwt:Clave`
+se genera al azar en cada run, así que **no hay secrets de GitHub**. Los navegadores son el Edge que
+trae la imagen del runner (`channel: 'msedge'`), igual que en local. Si falla `e2e`, el reporte de
+Playwright queda como artefacto del run. Documento de trabajo: `odd/tasks/ci.md`.
+
 ## Puertos y vínculo entre capas
 
 - WebAPI: `http://localhost:5256` (perfil `http` de `launchSettings.json`).
