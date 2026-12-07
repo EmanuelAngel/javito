@@ -1,0 +1,48 @@
+{
+  "title": "Ícono de Javito para web y PWA",
+  "brief": "Tres direcciones de ícono para Javito, una app mobile-first de seguimiento de hábitos sin rachas ni gamificación, usando la identidad Rosé Pine existente y probando legibilidad en favicon y máscaras PWA.",
+  "artboards": [
+    {
+      "file": "01-semana-flexible.html",
+      "title": "Semana flexible",
+      "tradeoff": "La más propia del mecanismo de cupo semanal; algo más detallada a 16 px.",
+      "width": 1280,
+      "height": 1050
+    },
+    {
+      "file": "02-jota-del-dia.html",
+      "title": "Jota del día",
+      "tradeoff": "La más memorable y reconocible como marca; explica menos la función.",
+      "width": 1280,
+      "height": 1050
+    },
+    {
+      "file": "03-hoy-hecho.html",
+      "title": "Hoy, hecho",
+      "tradeoff": "La más legible y directa; también la menos diferenciada.",
+      "width": 1280,
+      "height": 1050
+    },
+    {
+      "file": "04-pagina-de-hoy.html",
+      "title": "Página de hoy",
+      "tradeoff": "La más narrativa y cercana al diario personal; puede recordar al módulo de artículos.",
+      "width": 1280,
+      "height": 1050
+    },
+    {
+      "file": "05-brote-constante.html",
+      "title": "Brote constante",
+      "tradeoff": "La más humana y vinculada al cuidado; usa una metáfora conocida en bienestar.",
+      "width": 1280,
+      "height": 1050
+    },
+    {
+      "file": "06-jota-modular.html",
+      "title": "Jota modular",
+      "tradeoff": "La más sólida y legible como monograma; prioriza la marca sobre la función.",
+      "width": 1280,
+      "height": 1050
+    }
+  ]
+}
