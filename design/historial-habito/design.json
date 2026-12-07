@@ -1,0 +1,4 @@
+{"title":"Historial de un hábito, estilo GitHub","brief":"Reemplazar la grilla de 7 columnas de /historial/[id] por un mapa de calor horizontal (semanas en columnas, días en filas)","artboards":[
+{"file":"01-github-puro.html","title":"GitHub puro","tradeoff":"Lo más cercano a lo pedido y lo más simple; no suma información nueva","width":1100,"height":700},
+{"file":"02-con-resumen.html","title":"Con resumen","tradeoff":"Rachas y mes a mes dan lectura inmediata; requiere calcular en el cliente y suma densidad","width":1100,"height":900},
+{"file":"03-habito-semanal.html","title":"Hábito semanal","tradeoff":"Resuelve que la unidad del semanal es la semana, no el día; la franja de cuota es una abstracción nueva","width":1100,"height":700}]}
