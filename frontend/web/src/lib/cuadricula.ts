@@ -101,3 +101,65 @@ export function totalesDelDetalle(detalle: DetalleDelHistorial): TotalesDelDetal
 
 	return { total, porcentaje: `${PORCENTAJE.format(detalle.porcentaje)} %` };
 }
+
+/** Una columna del mapa de calor: la semana de lunes a domingo, con huecos donde el período no llega. */
+export type SemanaDelHistorial = {
+	/** El lunes de la semana: identifica la columna. */
+	clave: string;
+	/** El mes que abre en esta columna («dic»), o `null` si sigue el de la columna anterior. */
+	mes: string | null;
+	/** Siete lugares, de lunes a domingo; `null` es un día fuera del período. */
+	celdas: (CeldaDelHistorial | null)[];
+	/** Los días cumplidos de la semana dentro del período. */
+	marcas: number;
+	/** Un semanal: si la semana alcanzó su cuota. `null` en un diario, que no tiene cuota semanal. */
+	conCuota: boolean | null;
+};
+
+const MES_CORTO = new Intl.DateTimeFormat('es-AR', { month: 'short' });
+
+/**
+ * Agrupa los días del período en columnas de semana (lunes a domingo), como el mapa de calor de
+ * GitHub. La semana de los bordes queda con huecos. `cuota` es las veces por semana de un hábito
+ * semanal; sin ella la semana no se evalúa. Igual que el servidor (L7), una semana del borde se
+ * mide con los días que le tocan dentro del período.
+ */
+export function semanasDelHistorial(
+	dias: DiaDelHistorial[],
+	cuota: number | null = null
+): SemanaDelHistorial[] {
+	const celdas = cuadriculaDeDias(dias);
+	const semanas: SemanaDelHistorial[] = [];
+	let mesAnterior = -1;
+
+	for (const celda of celdas) {
+		const fecha = fechaLocalDesdeIso(celda.fecha);
+		const lugar = (fecha.getDay() + 6) % 7;
+		let semana = semanas.at(-1);
+
+		if (!semana || lugar === 0) {
+			const mes = fecha.getMonth();
+
+			semana = {
+				clave: celda.fecha,
+				mes: null,
+				celdas: Array(7).fill(null),
+				marcas: 0,
+				conCuota: null
+			};
+			// La etiqueta del mes va en la primera columna de ese mes, no en cada una.
+			if (mes !== mesAnterior) {
+				semana.mes = MES_CORTO.format(fecha).replace('.', '');
+				mesAnterior = mes;
+			}
+			semanas.push(semana);
+		}
+
+		semana.celdas[lugar] = celda;
+		if (celda.estado === 'cumplido') semana.marcas++;
+	}
+
+	if (cuota !== null) for (const semana of semanas) semana.conCuota = semana.marcas >= cuota;
+
+	return semanas;
+}
