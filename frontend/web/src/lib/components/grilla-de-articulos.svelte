@@ -5,15 +5,20 @@
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 
 	// La página del catálogo con artículos: las tarjetas y, si hay más de una página, el paginador.
+	//
+	// El primer artículo de la página 1 sin filtro es destacado: se queda con dos columnas y con la
+	// portada grande. Lo decide la pantalla, que es la que sabe en qué página y con qué filtro está.
 	type Props = {
 		actual: Pagina<ArticuloDelCatalogo>;
 		cargando: boolean;
+		destacarElPrimero: boolean;
 		categoriaDe: (categoriaId: number) => string;
 		detalleDe: (articuloId: number) => string;
 		alCambiarDePagina: (pagina: number) => void;
 	};
 
-	let { actual, cargando, categoriaDe, detalleDe, alCambiarDePagina }: Props = $props();
+	let { actual, cargando, destacarElPrimero, categoriaDe, detalleDe, alCambiarDePagina }: Props =
+		$props();
 </script>
 
 {#if cargando}
@@ -25,12 +30,16 @@
 {/if}
 
 <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-	{#each actual.elementos as articulo (articulo.id)}
-		<li>
+	{#each actual.elementos as articulo, indice (articulo.id)}
+		{@const destacada = destacarElPrimero && indice === 0}
+		<!-- La destacada ocupa las dos columnas de `sm` y dos de las tres de `lg`: es una fila de
+		     lectura, no una tarjeta más grande en un costado. -->
+		<li class={destacada ? 'sm:col-span-2' : ''}>
 			<TarjetaDeArticulo
 				{articulo}
 				categoria={categoriaDe(articulo.categoriaId)}
 				href={detalleDe(articulo.id)}
+				{destacada}
 			/>
 		</li>
 	{/each}
