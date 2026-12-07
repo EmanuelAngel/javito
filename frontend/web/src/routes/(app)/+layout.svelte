@@ -1,10 +1,15 @@
 ﻿<script lang="ts">
+	import ClockIcon from '@lucide/svelte/icons/clock';
+	import LayersIcon from '@lucide/svelte/icons/layers';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import NewspaperIcon from '@lucide/svelte/icons/newspaper';
+	import RepeatIcon from '@lucide/svelte/icons/repeat';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Avatar from '$lib/components/avatar.svelte';
 	import CambioDeTema from '$lib/components/cambio-de-tema.svelte';
+	import MenuAdministracion from '$lib/components/menu-administracion.svelte';
 	import NavMobile from '$lib/components/nav-mobile.svelte';
 	import { sesion } from '$lib/sesion.svelte';
 	import type { LayoutProps } from './$types';
@@ -46,6 +51,8 @@
 
 <div class="flex min-h-dvh flex-col">
 	<header class="sticky top-0 z-40 border-b border-border bg-card">
+		<!-- 5xl alcanza: los 4 enlaces de Administración viven en el desplegable, así la fila
+				ancha entra desde 1024 (lg): a 768 el contenido mide ~797px y se desborda. -->
 		<div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
 			<!-- El route id dentro de (app) es /(app)/hoy: como no hay base path, el href va directo
 					;y la regla no-navigation-without-resolve queda desactivada -->
@@ -53,67 +60,57 @@
 			<a href="/hoy" class="text-lg font-semibold tracking-tight">Javito</a>
 
 			<div class="flex items-center gap-3">
-				<!-- De md para arriba manda esta fila; abajo la reemplaza el drawer de NavMobile. -->
-				<nav aria-label="Navegación principal" class="hidden items-center gap-3 md:flex">
+				<!-- De lg para arriba manda esta fila (a 768 la fila con nombre y acciones no entra); abajo la reemplaza el drawer de NavMobile.
+					`whitespace-nowrap` en el <nav> cubre a todos los enlaces y al rótulo del desplegable. -->
+				<nav
+					aria-label="Navegación principal"
+					class="hidden items-center gap-3 whitespace-nowrap lg:flex"
+				>
 					<a
 						href={resolve('/(app)/habitos')}
-						class="text-sm text-muted-foreground transition-colors hover:text-foreground"
+						class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 					>
+						<RepeatIcon class="size-4" />
 						Hábitos
 					</a>
 					<a
 						href={resolve('/(app)/rutinas')}
-						class="text-sm text-muted-foreground transition-colors hover:text-foreground"
+						class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 					>
+						<LayersIcon class="size-4" />
 						Rutinas
 					</a>
 					<a
 						href={resolve('/(app)/historial')}
-						class="text-sm text-muted-foreground transition-colors hover:text-foreground"
+						class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 					>
+						<ClockIcon class="size-4" />
 						Historial
 					</a>
 					<!-- El catálogo lo lee cualquier usuario con sesión: no hay catálogo público, pero
 						 tampoco hace falta un rol. -->
 					<a
 						href={resolve('/(app)/articulos')}
-						class="text-sm text-muted-foreground transition-colors hover:text-foreground"
+						class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
 					>
+						<NewspaperIcon class="size-4" />
 						Artículos
 					</a>
 					{#if data.usuario.rol === 'Administrador'}
-						<!-- Publicar es sólo de Administración. El servidor rechaza igual con 403; esconder el
-							 enlace sólo evita ofrecer un camino que termina en un error. -->
-						<a
-							href={resolve('/(app)/articulos/nuevo')}
-							class="text-sm text-muted-foreground transition-colors hover:text-foreground"
-						>
-							Publicar
-						</a>
-						<a
-							href={resolve('/(app)/admin/categorias')}
-							class="text-sm text-muted-foreground transition-colors hover:text-foreground"
-						>
-							Categorías
-						</a>
-						<!-- «Artículos» a secas es el catálogo: el rótulo largo evita dos enlaces iguales. -->
-						<a
-							href={resolve('/(app)/admin/articulos')}
-							class="text-sm text-muted-foreground transition-colors hover:text-foreground"
-						>
-							Administrar artículos
-						</a>
-						<a
-							href={resolve('/(app)/admin/usuarios')}
-							class="text-sm text-muted-foreground transition-colors hover:text-foreground"
-						>
-							Usuarios
-						</a>
+						<!-- Lo de Administración va agrupado en un desplegable: con 8 enlaces sueltos la
+							 fila no daba ni a 1280. El servidor rechaza igual con 403; esconder el menú
+							 sólo evita ofrecer un camino que termina en un error. -->
+						<MenuAdministracion />
 					{/if}
 				</nav>
-				<span class="hidden text-sm text-muted-foreground sm:inline">{usuario.nombre}</span>
-				<!-- Tema, avatar y Salir también son de la fila ancha: en mobile viven en el drawer. -->
-				<div class="hidden items-center gap-3 md:flex">
+				<!-- El nombre usa truncate: un nombre largo no empuja el Salir fuera del header. -->
+				<span
+					class="hidden max-w-40 truncate text-sm whitespace-nowrap text-muted-foreground lg:inline"
+				>
+					{usuario.nombre}
+				</span>
+				<!-- Tema, avatar y Salir también son de la fila ancha: en pantallas chicas viven en el drawer. -->
+				<div class="hidden items-center gap-3 lg:flex">
 					<CambioDeTema />
 					<!-- El avatar es el acceso al perfil: es el gesto que la historia promete. -->
 					<a
@@ -132,7 +129,7 @@
 						Salir
 					</button>
 				</div>
-				<NavMobile class="md:hidden" rol={data.usuario.rol} alSalir={salir} />
+				<NavMobile class="lg:hidden" rol={data.usuario.rol} alSalir={salir} />
 			</div>
 		</div>
 	</header>

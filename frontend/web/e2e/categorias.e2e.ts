@@ -28,8 +28,10 @@ test('la Puerta 1 de punta a punta: guard, login y ABM de categorías', async ({
 	await expect(page).toHaveURL(/\/admin\/categorias$/);
 	await expect(page.getByRole('heading', { name: 'Categorías' })).toBeVisible();
 
-	// 3. El shell muestra el enlace, porque la cuenta es Administrador.
-	await expect(page.getByRole('link', { name: 'Categorías' })).toBeVisible();
+	// 3. El shell muestra el enlace adentro del desplegable de Administración.
+	await page.getByRole('button', { name: 'Administración' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Categorías' })).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	// 4. Alta por AJAX, sin recargar. Si la fila quedó de una corrida anterior, el 409 confirma que
 	//    ya existe y la prueba sigue con esa misma fila.

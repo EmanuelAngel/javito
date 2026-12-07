@@ -79,8 +79,10 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	await expect(page).toHaveURL(/\/articulos$/);
 	await expect(page.getByRole('heading', { name: 'Artículos', level: 1 })).toBeVisible();
 
-	// Administración sí tiene la entrada al alta en la nav.
-	await expect(page.getByRole('link', { name: 'Publicar' })).toBeVisible();
+	// Administración sí tiene la entrada al alta en la nav, adentro del desplegable.
+	await abrirAdministracion(page);
+	await expect(page.getByRole('menuitem', { name: 'Publicar' })).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	// 2. Las tarjetas del seed, miradas por categoría: título, resumen, nombre de la categoría, la
 	//    fecha como dd/mm/aaaa y ninguna portada (el seed las deja en NULL).
@@ -108,8 +110,9 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	await expect(fechaDelSeed).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
 	await expect(fechaDelSeed).toHaveText(enFormatoDeTarjeta(enLaApi));
 
-	// 3. El alta, por donde va una persona: el enlace de la nav.
-	await page.getByRole('link', { name: 'Publicar' }).click();
+	// 3. El alta, por donde va una persona: el ítem del desplegable de la nav.
+	await abrirAdministracion(page);
+	await page.getByRole('menuitem', { name: 'Publicar' }).click();
 	await expect(page).toHaveURL(/\/articulos\/nuevo$/);
 	await expect(page.getByRole('heading', { name: 'Publicar artículo', level: 1 })).toBeVisible();
 
@@ -280,7 +283,8 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 
 	// 7e. En /admin/articulos sigue estando, marcado como inactivo, y «Reactivar» lo devuelve al
 	//     catálogo sin confirmación y sin salir de la fila.
-	await page.getByRole('link', { name: 'Administrar artículos' }).click();
+	await abrirAdministracion(page);
+	await page.getByRole('menuitem', { name: 'Administrar artículos' }).click();
 	await expect(page).toHaveURL(/\/admin\/articulos$/);
 	await expect(
 		page.getByRole('heading', { name: 'Administrar artículos', level: 1 })
@@ -322,7 +326,9 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	await entrar(page, USUARIO);
 
 	await expect(page.getByRole('link', { name: 'Artículos' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Publicar' })).toHaveCount(0);
+	// Sin el rol no hay ni desplegable ni ítems adentro.
+	await expect(page.getByRole('button', { name: 'Administración' })).toHaveCount(0);
+	await expect(page.getByRole('menuitem', { name: 'Publicar' })).toHaveCount(0);
 
 	// 10. Escribir la URL a mano tampoco lo deja en el alta: el guard de rol (#67) lo manda a /hoy.
 	await page.goto('/articulos/nuevo');
@@ -381,7 +387,8 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	await expect(page.getByRole('heading', { name: TITULO_EDITADO, level: 1 })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Desactivar' })).toHaveCount(0);
-	await expect(page.getByRole('link', { name: 'Administrar artículos' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Administración' })).toHaveCount(0);
+	await expect(page.getByRole('menuitem', { name: 'Administrar artículos' })).toHaveCount(0);
 
 	// El rechazo no dejó fila: el título rechazado no aparece en el catálogo, ni siquiera en su
 	// categoría. (Si el servidor hubiera guardado antes de autorizar, acá estaría.)
@@ -389,6 +396,11 @@ test('artículos: catálogo, alta con portada y vista previa, y el 403 de un Usu
 	await page.getByLabel('Categoría').selectOption({ label: CATEGORIA });
 	await expect(tarjeta(page, TITULO_RECHAZADO)).toHaveCount(0);
 });
+
+/** Abre el desplegable de Administración del header; los enlaces de ese rol viven adentro. */
+async function abrirAdministracion(page: Page) {
+	await page.getByRole('button', { name: 'Administración' }).click();
+}
 
 /** Entra por el formulario de login y espera a salir de /login. */
 async function entrar(page: Page, cuenta: { email: string; password: string }) {
