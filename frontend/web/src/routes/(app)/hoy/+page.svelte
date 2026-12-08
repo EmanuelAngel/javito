@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Alert, AlertAction, AlertDescription } from '$lib/components/ui/alert/index.js';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import {
 		Empty,
@@ -11,6 +12,7 @@
 	} from '$lib/components/ui/empty/index.js';
 	import FilaDelDia from '$lib/components/fila-del-dia.svelte';
 	import ResumenDelDia from '$lib/components/resumen-del-dia.svelte';
+	import Reloj from '$lib/components/reloj.svelte';
 	import RutinaVacia from '$lib/components/rutina-vacia.svelte';
 	import SelectorDeRutinas from '$lib/components/selector-de-rutinas.svelte';
 	import { diaLargo } from '$lib/fechas';
@@ -45,10 +47,25 @@
 
 <main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-6 sm:py-10">
 	<header class="flex flex-col gap-1">
-		<h1 class="text-3xl font-semibold tracking-tight">Hoy</h1>
-		<p class="text-sm text-foreground/85 dark:text-muted-foreground">
-			{diaLargo(estado.dia.fecha)}
-		</p>
+		<div class="flex items-center justify-between gap-3">
+			<h1 class="text-3xl font-semibold tracking-tight">Hoy</h1>
+			<Button
+				variant="outline"
+				size="sm"
+				href={resolve('/(app)/habitos')}
+				aria-label="Nuevo hábito"
+				title="Nuevo hábito"
+			>
+				<PlusIcon aria-hidden="true" />
+				Nuevo
+			</Button>
+		</div>
+		<div class="flex flex-wrap items-baseline gap-x-3">
+			<p class="text-sm text-foreground/85 dark:text-muted-foreground">
+				{diaLargo(estado.dia.fecha)}
+			</p>
+			<Reloj />
+		</div>
 		<ResumenDelDia habitos={visibles} />
 	</header>
 
@@ -66,7 +83,7 @@
 		<Alert variant="destructive" role="alert">
 			<AlertDescription>{estado.aviso}</AlertDescription>
 			<AlertAction>
-				<Button type="button" variant="outline" size="xs" onclick={() => estado.descartarAviso()}>
+				<Button type="button" variant="outline" size="sm" onclick={() => estado.descartarAviso()}>
 					Cerrar
 				</Button>
 			</AlertAction>
