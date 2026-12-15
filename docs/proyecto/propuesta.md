@@ -52,7 +52,7 @@ El sistema resuelve esta problemática mediante:
 ```mermaid
 erDiagram
     USUARIO ||--o{ HABITO : "crea y administra"
-    CATEGORIA ||--o{ HABITO : "clasifica"
+    CATEGORIA |o--o{ HABITO : "clasifica (opcional)"
     HABITO ||--o{ REGISTRO_HABITO : "acumula historial en"
     
     USUARIO ||--o{ RUTINA : "organiza en"
@@ -66,7 +66,7 @@ erDiagram
         int id PK
         string rol "ENUM: Administrador | Usuario"
         string nombre
-        string email
+        string email UK
         string password_hash
         string avatar_url
         boolean activo
@@ -74,7 +74,7 @@ erDiagram
 
     CATEGORIA {
         int id PK
-        string nombre
+        string nombre UK
         string descripcion
         boolean activo
     }
@@ -82,7 +82,7 @@ erDiagram
     HABITO {
         int id PK
         int usuario_id FK
-        int categoria_id FK
+        int categoria_id FK "opcional"
         string titulo
         string descripcion "opcional"
         string tipo_habito "ENUM: si_no | contador | abstinencia"
