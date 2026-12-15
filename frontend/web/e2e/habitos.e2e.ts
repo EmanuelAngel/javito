@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // S10: el recorrido de mis hábitos y el día, el que cierra la Puerta 2 del plan.
 //
@@ -16,6 +16,16 @@ const USUARIO = {
 	email: 'usuario@javito.local',
 	password: 'Javito2026'
 };
+
+/**
+ * El aviso de svelte-sonner: cada toast es un `<li data-sonner-toast>` y su texto vive adentro.
+ * Se busca por ese atributo y no por el texto suelto para no depender de cuántas coincidencias
+ * haya en el DOM, y se toma el primero porque un mismo aviso puede repetirse (dos guardados, por
+ * ejemplo) y el primero es el que sigue en pantalla.
+ */
+function toasts(page: Page, texto: string) {
+	return page.locator('[data-sonner-toast]').filter({ hasText: texto }).first();
+}
 
 test('mis hábitos: alta por la UI y marcar el día sin recargar', async ({ page }) => {
 	// 1. Sin sesión, la ruta privada manda al login y recuerda el destino.
@@ -43,6 +53,9 @@ test('mis hábitos: alta por la UI y marcar el día sin recargar', async ({ page
 		await page.getByLabel('Unidad').fill('vasos');
 
 		await page.getByRole('button', { name: 'Crear hábito' }).click();
+
+		// El alta avisa con el nombre del hábito nuevo.
+		await expect(toasts(page, `Hábito «${NOMBRE}» creado`)).toBeVisible();
 	}
 
 	// 3. El listado muestra categoría y frecuencia, que es lo que pide HAB-02.
@@ -57,6 +70,10 @@ test('mis hábitos: alta por la UI y marcar el día sin recargar', async ({ page
 
 	await page.getByLabel('Meta').fill('4');
 	await page.getByRole('button', { name: 'Guardar cambios' }).click();
+
+	// La edición avisa con el nombre del hábito corregido. El aviso se mira acá, antes del
+	// segundo guardado, para que no haya dos toasts iguales en pantalla.
+	await expect(toasts(page, `Hábito «${NOMBRE}» actualizado`)).toBeVisible();
 	await expect(enElListado).toContainText('meta 4 vasos');
 
 	await enElListado.getByRole('button', { name: 'Editar' }).click();
@@ -124,6 +141,9 @@ test('mis hábitos: alta por la UI y marcar el día sin recargar', async ({ page
 		.getByRole('button', { name: 'Archivar' })
 		.click();
 
+	// Archivar avisa con el nombre del hábito archivado.
+	await expect(toasts(page, `Hábito «${NOMBRE}» archivado`)).toBeVisible();
+
 	const archivado = page.locator('[data-test="fila-archivado"]').filter({ hasText: NOMBRE });
 	await expect(archivado).toBeVisible();
 	await expect(page.locator('[data-test="fila-habito"]').filter({ hasText: NOMBRE })).toHaveCount(
@@ -140,6 +160,10 @@ test('mis hábitos: alta por la UI y marcar el día sin recargar', async ({ page
 		.filter({ hasText: NOMBRE })
 		.getByRole('button', { name: 'Reactivar' })
 		.click();
+
+	// Reactivar avisa con el nombre del hábito reactivado.
+	await expect(toasts(page, `Hábito «${NOMBRE}» reactivado`)).toBeVisible();
+
 	await expect(page.locator('[data-test="fila-habito"]').filter({ hasText: NOMBRE })).toBeVisible();
 
 	await page.goto('/hoy');

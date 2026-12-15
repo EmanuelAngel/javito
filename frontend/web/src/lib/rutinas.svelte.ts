@@ -2,6 +2,7 @@
 // el buscador asíncrono con el que se agregan (HU-RUT-02). Sigue el molde de habitos.svelte.ts: el
 // módulo es el dueño del estado y la pantalla lo consume.
 
+import { toast } from 'svelte-sonner';
 import { buscar as buscarHabitos, type Habito } from './api/habitos';
 import { mapearErroresDeFormulario, type ErroresDeFormulario } from './api/errores';
 import {
@@ -96,6 +97,7 @@ export function estadoDeRutinas(inicial: EstadoInicial) {
 
 			estado.rutinas = [...estado.rutinas, creada];
 			limpiarFormulario();
+			toast.success(`Rutina «${creada.nombre}» creada`);
 			await elegir(creada.id);
 		} catch (error) {
 			estado.errores = mapearErroresDeFormulario(error);
@@ -129,8 +131,12 @@ export function estadoDeRutinas(inicial: EstadoInicial) {
 		estado.errores = { campos: {}, mensaje: '' };
 
 		try {
-			reemplazar(await editarRutina(id, datosDelFormulario()));
+			const editada = await editarRutina(id, datosDelFormulario());
+
+			reemplazar(editada);
 			limpiarFormulario();
+			// El formulario se vacía al guardar: sin este aviso, nada dice que el cambio quedó.
+			toast.success(`Rutina «${editada.nombre}» actualizada`);
 		} catch (error) {
 			estado.errores = mapearErroresDeFormulario(error);
 		} finally {
@@ -147,7 +153,10 @@ export function estadoDeRutinas(inicial: EstadoInicial) {
 		estado.enviando = true;
 
 		try {
-			reemplazar(await cambiarActivoDeRutina(rutinaId, activo));
+			const actualizada = await cambiarActivoDeRutina(rutinaId, activo);
+
+			reemplazar(actualizada);
+			toast.success(`Rutina «${actualizada.nombre}» ${activo ? 'reactivada' : 'desactivada'}`);
 		} catch (error) {
 			estado.errores = { campos: {}, mensaje: mensajeDe(error) };
 		} finally {

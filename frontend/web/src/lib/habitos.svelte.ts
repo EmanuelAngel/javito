@@ -2,6 +2,7 @@
 // mapear nombre, y el formulario, que sirve para el alta y para la edición. Sigue el molde de
 // hoy.svelte.ts: el módulo es el dueño del estado y la pantalla lo consume.
 
+import { toast } from 'svelte-sonner';
 import type { Categoria } from './api/categorias';
 import {
 	cambiarActivo,
@@ -121,6 +122,7 @@ export function estadoDeHabitos(inicial: EstadoInicial) {
 			estado.activos = porTitulo([...estado.activos, habitoCreado]);
 
 			limpiarFormulario();
+			toast.success(`Hábito «${habitoCreado.titulo}» creado`);
 		} catch (error) {
 			estado.errores = mapearErroresDeFormulario(error, CAMPOS_POR_CODIGO_DE_HABITO);
 		} finally {
@@ -167,6 +169,8 @@ export function estadoDeHabitos(inicial: EstadoInicial) {
 			estado.archivados = reemplazar(habitoEditado, estado.archivados);
 
 			limpiarFormulario();
+			// El formulario se vacía al guardar: sin este aviso, nada dice que el cambio quedó.
+			toast.success(`Hábito «${habitoEditado.titulo}» actualizado`);
 		} catch (error) {
 			// El mapeo es el mismo del alta, así que los cuatro códigos de la edición ya tienen campo.
 			estado.errores = mapearErroresDeFormulario(error, CAMPOS_POR_CODIGO_DE_HABITO);
@@ -193,6 +197,7 @@ export function estadoDeHabitos(inicial: EstadoInicial) {
 			estado.archivados = activo
 				? sinEl(estado.archivados)
 				: porTitulo([...sinEl(estado.archivados), actualizado]);
+			toast.success(`Hábito «${actualizado.titulo}» ${activo ? 'reactivado' : 'archivado'}`);
 		} catch (error) {
 			estado.errorDeLista = mapearErroresDeFormulario(error, {}).mensaje;
 		} finally {
