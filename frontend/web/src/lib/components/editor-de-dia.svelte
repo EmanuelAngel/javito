@@ -36,25 +36,29 @@
 		onCerrar: () => void;
 	} = $props();
 
-	// Resincroniza el contador local al cambiar de día o al refrescar el detalle tras guardar/quitar.
-	let valorLocal = $derived(celda?.valor ?? 0);
+	// Resincroniza el borrador local como texto (Input de shadcn enlaza value como string).
+	let valorTexto = $derived(String(celda?.valor ?? 0));
 
 	const metaEfectiva = $derived(celda?.metaObjetivo ?? metaValor);
 	const sufijoUnidad = $derived(unidad ? ` ${unidad}` : '');
 	const tieneRegistro = $derived(celda !== null && celda.valor !== null);
 
-	function ajustar(delta: number): void {
-		const actual = Number.isFinite(valorLocal) ? Math.floor(valorLocal) : 0;
+	function leerValor(): number {
+		const n = valorTexto.trim() === '' ? 0 : Number(valorTexto);
 
-		valorLocal = Math.max(0, actual + delta);
+		return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+	}
+
+	function ajustar(delta: number): void {
+		valorTexto = String(Math.max(0, leerValor() + delta));
 	}
 
 	function guardarContador(): void {
 		if (!celda) return;
 
-		const limpio = Number.isFinite(valorLocal) ? Math.max(0, Math.floor(valorLocal)) : 0;
+		const limpio = leerValor();
 
-		valorLocal = limpio;
+		valorTexto = String(limpio);
 		onGuardar(celda.fecha, limpio);
 	}
 </script>
@@ -106,7 +110,7 @@
 						variant="outline"
 						size="icon-sm"
 						aria-label="Restar"
-						disabled={guardando || valorLocal <= 0}
+						disabled={guardando || leerValor() <= 0}
 						onclick={() => ajustar(-1)}
 					>
 						<MinusIcon class="size-4" aria-hidden="true" />
@@ -119,7 +123,7 @@
 						aria-label="Valor del día"
 						class="w-20 text-center tabular-nums"
 						disabled={guardando}
-						bind:value={valorLocal}
+						bind:value={valorTexto}
 					/>
 
 					<Button
