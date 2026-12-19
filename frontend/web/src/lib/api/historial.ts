@@ -67,11 +67,15 @@ export function listar(
  */
 export type EstadoDelDiaDelHistorial = 'cumplido' | 'vacio' | 'neutro';
 
-/** Un día de la cuadrícula: la fecha y su estado, que es lo único que pinta el cliente. */
+/** Un día de la cuadrícula: la fecha, su estado y, si hubo marca, el valor y la meta congelada. */
 export type DiaDelHistorial = {
 	/** aaaa-mm-dd. */
 	fecha: string;
 	estado: EstadoDelDiaDelHistorial;
+	/** El valor registrado ese día, o `null` si no hay marca. */
+	valor: number | null;
+	/** La meta congelada con la que se registró ese día, o `null` si no hay marca. */
+	metaObjetivo: number | null;
 };
 
 /**
@@ -83,6 +87,9 @@ export type DetalleDelHistorial = {
 	habitoId: number;
 	habito: string;
 	tipo: TipoDeHabito;
+	activo: boolean;
+	metaValor: number;
+	unidad: string | null;
 	frecuencia: FrecuenciaDeHabito;
 	/** El largo de la ventana: 30, 60 o 365 días. */
 	dias: number;

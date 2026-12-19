@@ -32,3 +32,22 @@ export function diaLargo(iso: string): string {
 		month: 'long'
 	}).format(fechaLocalDesdeIso(iso));
 }
+
+/**
+ * Corre una fecha local `aaaa-mm-dd` la cantidad de días indicada (negativo va hacia atrás).
+ * Opera en calendario local para no correrse por huso horario ni cambio de hora.
+ */
+export function correrDias(iso: string, dias: number): string {
+	const fecha = fechaLocalDesdeIso(iso);
+
+	fecha.setDate(fecha.getDate() + dias);
+	return fechaDeHoy(fecha);
+}
+
+/**
+ * Indica si `fecha` (`aaaa-mm-dd`) cae dentro de la ventana editable de los últimos 7 días
+ * calendario locales: `[hoy - 6, hoy]`.
+ */
+export function esDiaEditable(fecha: string, hoy: string = fechaDeHoy()): boolean {
+	return fecha >= correrDias(hoy, -6) && fecha <= hoy;
+}
