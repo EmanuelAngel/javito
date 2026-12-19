@@ -4,10 +4,14 @@ using Javito.Api.Modelos;
 namespace Javito.Api.Historial;
 
 /// <summary>
-/// Una fila de <c>registro_habito</c> reducida a lo que entra al cálculo: el día y si se cumplió. El
-/// valor y la meta no hacen falta porque el historial lee las filas, no las escribe.
+/// Una fila de <c>registro_habito</c> con los datos que necesita el detalle histórico: el día, si se
+/// cumplió, el valor alcanzado y la meta objetivo con la que se cerró ese día.
 /// </summary>
-public sealed record FilaDelHistorial(DateOnly Fecha, bool Completado);
+public sealed record FilaDelHistorial(
+    DateOnly Fecha,
+    bool Completado,
+    decimal Valor,
+    decimal MetaObjetivo);
 
 /// <summary>
 /// Los tres estados de la cuadrícula. Viajan al JSON tal cual porque el SPA decide por ellos: para que
@@ -41,15 +45,19 @@ public static class CuadriculaDelHistorial
         IReadOnlyList<FilaDelHistorial> filas)
     {
         var cumplidas = filas.Where(fila => fila.Completado).Select(fila => fila.Fecha).ToHashSet();
+        var filasPorFecha = filas.ToDictionary(fila => fila.Fecha);
         var esSemanal = habito.FrecuenciaTipo == TiposDeHabito.Semanal;
 
         var cuadricula = new List<DiaDelHistorialDto>();
 
         for (var fecha = desde; fecha <= hasta; fecha = fecha.AddDays(1))
         {
+            filasPorFecha.TryGetValue(fecha, out var fila);
             cuadricula.Add(new DiaDelHistorialDto(
                 fecha,
-                Estado(fecha, cumplidas, primerRegistro, esSemanal)));
+                Estado(fecha, cumplidas, primerRegistro, esSemanal),
+                fila?.Valor,
+                fila?.MetaObjetivo));
         }
 
         // El período se evalúa desde la primera marca: antes el hábito no existía para la cuenta.
@@ -62,6 +70,9 @@ public static class CuadriculaDelHistorial
             habito.Titulo,
             habito.Tipo,
             new FrecuenciaDto(habito.FrecuenciaTipo, habito.FrecuenciaVeces),
+            habito.Activo,
+            habito.Meta ?? 1m,
+            habito.Unidad,
             hasta.DayNumber - desde.DayNumber + 1,
             desde,
             hasta,

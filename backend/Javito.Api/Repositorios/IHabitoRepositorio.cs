@@ -47,10 +47,13 @@ public interface IHabitoRepositorio
 
     /// <summary>
     /// Crea o reemplaza la marca del par (hábito, fecha) y devuelve la fila que quedó guardada. La
-    /// identidad la impone el UNIQUE de la tabla: reintentar el mismo toque es un no-op.
+    /// identidad la impone el UNIQUE de la tabla: reintentar el mismo toque es un no-op. Cuando
+    /// <paramref name="conservarMetaExistente"/> es <c>true</c> y ya existe una fila, preserva su
+    /// <c>meta_objetivo</c> original y recalcula <c>completado</c> contra ella.
     /// </summary>
     Task<Registro> GuardarRegistroAsync(
         Registro registro,
+        bool conservarMetaExistente = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>Devuelve <c>false</c> cuando no había ninguna marca: desmarcar es idempotente.</summary>

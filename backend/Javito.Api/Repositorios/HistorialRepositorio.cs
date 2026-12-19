@@ -97,7 +97,7 @@ public sealed class HistorialRepositorio(IDbConnectionFactory fabrica) : IHistor
         CancellationToken cancellationToken = default)
     {
         var sql = """
-            SELECT r.fecha, r.completado
+            SELECT r.fecha, r.completado, r.valor_alcanzado, r.meta_objetivo
             FROM registro_habito r
             JOIN habito h ON h.id = r.habito_id
             WHERE h.usuario_id = @usuarioId
@@ -121,7 +121,9 @@ public sealed class HistorialRepositorio(IDbConnectionFactory fabrica) : IHistor
         {
             filas.Add(new FilaDelHistorial(
                 lector.GetFieldValue<DateOnly>(0),
-                lector.GetBoolean(1)));
+                lector.GetBoolean(1),
+                lector.GetDecimal(2),
+                lector.GetDecimal(3)));
         }
 
         return filas;
