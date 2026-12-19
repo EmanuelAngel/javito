@@ -171,7 +171,9 @@ public class HabitosController(
         }
 
         // La meta se copia del hábito y el completado se deriva acá: el cliente manda un solo número.
+        // En contador, si el día ya existía, el repositorio preserva su meta_objetivo original.
         var metaObjetivo = habito.Meta ?? 1m;
+        var conservarMeta = !EsBinario(habito.Tipo);
 
         var registro = await repositorio.GuardarRegistroAsync(
             new Registro
@@ -182,6 +184,7 @@ public class HabitosController(
                 MetaObjetivo = metaObjetivo,
                 Completado = valor >= metaObjetivo
             },
+            conservarMetaExistente: conservarMeta,
             cancellationToken);
 
         return Ok(MapeoDeRegistros.ADto(registro));
@@ -363,9 +366,9 @@ public class HabitosController(
             return (null, null, RespuestasDeError.De(FechaIso.ErrorDeFormato(fecha)));
         }
 
-        if (!FechaIso.EstaEnRango(dia))
+        if (!FechaIso.EstaEnVentanaDeEdicion(dia))
         {
-            return (null, null, RespuestasDeError.De(FechaIso.ErrorDeRango(dia)));
+            return (null, null, RespuestasDeError.De(FechaIso.ErrorDeVentana(dia)));
         }
 
         if (!ReclamosDeSesion.TryUsuarioId(User, out var usuarioId))

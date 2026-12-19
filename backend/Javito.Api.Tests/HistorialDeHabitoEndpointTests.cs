@@ -218,6 +218,40 @@ public class HistorialDeHabitoEndpointTests(FabricaDeApi fabrica) : IAsyncLifeti
         Assert.Equal(marcasAntes, await ContarRegistrosAsync(habito.Id));
     }
 
+    [Fact]
+    public async Task El_detalle_incluye_estado_del_habito_meta_unidad_y_valores_por_celda()
+    {
+        var habito = await CrearAsync(UnContador("Prueba detalle contrato extendido"));
+        var hoyUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        var diaCumplido = hoyUtc.AddDays(-2);
+        var diaIncompleto = hoyUtc.AddDays(-1);
+        var diaVacio = hoyUtc;
+
+        await _cliente.PutAsJsonAsync($"/api/habitos/{habito.Id}/registros/{diaCumplido:yyyy-MM-dd}", new { valor = 10 });
+        await _cliente.PutAsJsonAsync($"/api/habitos/{habito.Id}/registros/{diaIncompleto:yyyy-MM-dd}", new { valor = 4 });
+
+        var respuesta = await _cliente.GetAsync(Ruta(habito.Id, 30, hoyUtc.ToString("yyyy-MM-dd")));
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var json = await JsonAsync(respuesta);
+
+        Assert.True(json.GetProperty("activo").GetBoolean());
+        Assert.Equal(10m, json.GetProperty("metaValor").GetDecimal());
+        Assert.Equal("páginas", json.GetProperty("unidad").GetString());
+
+        var cuadricula = json.GetProperty("cuadricula").EnumerateArray().ToList();
+        var celdaCumplida = Assert.Single(cuadricula, d => d.GetProperty("fecha").GetString() == diaCumplido.ToString("yyyy-MM-dd"));
+        Assert.Equal(10m, celdaCumplida.GetProperty("valor").GetDecimal());
+        Assert.Equal(10m, celdaCumplida.GetProperty("metaObjetivo").GetDecimal());
+
+        var celdaIncompleta = Assert.Single(cuadricula, d => d.GetProperty("fecha").GetString() == diaIncompleto.ToString("yyyy-MM-dd"));
+        Assert.Equal(4m, celdaIncompleta.GetProperty("valor").GetDecimal());
+        Assert.Equal(10m, celdaIncompleta.GetProperty("metaObjetivo").GetDecimal());
+
+        var celdaVacia = Assert.Single(cuadricula, d => d.GetProperty("fecha").GetString() == diaVacio.ToString("yyyy-MM-dd"));
+        Assert.Equal(JsonValueKind.Null, celdaVacia.GetProperty("valor").ValueKind);
+        Assert.Equal(JsonValueKind.Null, celdaVacia.GetProperty("metaObjetivo").ValueKind);
+    }
+
     /// <summary>
     /// El listado paginado de HIST-01 sigue respondiendo igual: el detalle comparte el controlador y el
     /// repositorio, así que el cambio no puede alterar su contrato.
@@ -265,8 +299,30 @@ public class HistorialDeHabitoEndpointTests(FabricaDeApi fabrica) : IAsyncLifeti
     private static async Task<JsonElement> JsonAsync(HttpResponseMessage respuesta) =>
         await respuesta.Content.ReadFromJsonAsync<JsonElement>();
 
-    private Task MarcarAsync(int habitoId, DateOnly fecha, decimal valor) =>
-        _cliente.PutAsJsonAsync($"/api/habitos/{habitoId}/registros/{fecha:yyyy-MM-dd}", new { valor });
+    private static async Task MarcarAsync(int habitoId, DateOnly fecha, decimal valor)
+    {
+        // Las pruebas del detalle leen historia vieja (2001), fuera de la ventana de escritura de la
+        // API: se siembran directo en la base para seguir comprobando la lectura histórica (S2).
+        await using var conexion = new MySqlConnection(BaseDeDatosDePrueba.CadenaDeConexion);
+        await conexion.OpenAsync();
+
+        await using var comando = new MySqlCommand(
+            """
+            INSERT INTO registro_habito (habito_id, fecha, valor_alcanzado, meta_objetivo, completado)
+            SELECT h.id, @fecha, @valor, COALESCE(h.meta_valor, 1), @valor >= COALESCE(h.meta_valor, 1)
+            FROM habito h
+            WHERE h.id = @habitoId
+            ON DUPLICATE KEY UPDATE
+                valor_alcanzado = @valor,
+                meta_objetivo = VALUES(meta_objetivo),
+                completado = VALUES(completado)
+            """,
+            conexion);
+        comando.Parameters.AddWithValue("@habitoId", habitoId);
+        comando.Parameters.AddWithValue("@fecha", fecha);
+        comando.Parameters.AddWithValue("@valor", valor);
+        await comando.ExecuteNonQueryAsync();
+    }
 
     private static HabitoEntradaDePrueba UnDiario(string titulo) =>
         new(titulo, null, 1, "si_no", null, null, new FrecuenciaDePrueba("diaria", null));

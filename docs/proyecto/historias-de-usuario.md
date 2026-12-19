@@ -247,10 +247,10 @@ un día calendario, sin hora. Un hábito solo se puede registrar una vez por dí
 
 **Como Usuario quiero completar un día que me olvidé para que un descuido de las 23:59 no me arruine la semana.**
 
-- [ ] Puedo registrar y corregir cualquier día de los últimos 7
-- [ ] Más atrás de 7 días, el registro es de solo lectura
-- [ ] La corrección usa las mismas reglas que el día de hoy
-- [ ] Un día corregido vale igual que uno registrado en el momento
+- [x] Puedo registrar y corregir cualquier día de los últimos 7
+- [x] Más atrás de 7 días, el registro es de solo lectura
+- [x] La corrección usa las mismas reglas que el día de hoy
+- [x] Un día corregido vale igual que uno registrado en el momento
 
 **Fuera de alcance**: backfill libre de meses enteros.
 

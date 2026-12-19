@@ -195,8 +195,30 @@ public class HistorialEndpointTests(FabricaDeApi fabrica) : IAsyncLifetime
         Assert.NotEmpty(mensajes.EnumerateArray());
     }
 
-    private Task MarcarAsync(int habitoId, DateOnly fecha, decimal valor) =>
-        _cliente.PutAsJsonAsync($"/api/habitos/{habitoId}/registros/{fecha:yyyy-MM-dd}", new { valor });
+    private static async Task MarcarAsync(int habitoId, DateOnly fecha, decimal valor)
+    {
+        // Las pruebas del historial leen fechas de 2001, fuera de la ventana de escritura de la API:
+        // se siembran directo en la base para seguir comprobando la lectura histórica (S2).
+        await using var conexion = new MySqlConnection(BaseDeDatosDePrueba.CadenaDeConexion);
+        await conexion.OpenAsync();
+
+        await using var comando = new MySqlCommand(
+            """
+            INSERT INTO registro_habito (habito_id, fecha, valor_alcanzado, meta_objetivo, completado)
+            SELECT h.id, @fecha, @valor, COALESCE(h.meta_valor, 1), @valor >= COALESCE(h.meta_valor, 1)
+            FROM habito h
+            WHERE h.id = @habitoId
+            ON DUPLICATE KEY UPDATE
+                valor_alcanzado = @valor,
+                meta_objetivo = VALUES(meta_objetivo),
+                completado = VALUES(completado)
+            """,
+            conexion);
+        comando.Parameters.AddWithValue("@habitoId", habitoId);
+        comando.Parameters.AddWithValue("@fecha", fecha);
+        comando.Parameters.AddWithValue("@valor", valor);
+        await comando.ExecuteNonQueryAsync();
+    }
 
     /// <summary>La edición del hábito: el historial no tiene que reescribirse con la meta nueva.</summary>
     private async Task CambiarMetaDelContadorAsync(decimal meta)

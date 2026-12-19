@@ -25,6 +25,9 @@ public sealed record HistorialDeHabitoDto(
     string Habito,
     string Tipo,
     FrecuenciaDto Frecuencia,
+    bool Activo,
+    decimal MetaValor,
+    string? Unidad,
     int Dias,
     DateOnly Desde,
     DateOnly Hasta,
@@ -33,8 +36,15 @@ public sealed record HistorialDeHabitoDto(
     decimal Porcentaje,
     IReadOnlyList<DiaDelHistorialDto> Cuadricula);
 
-/// <summary>Un día de la cuadrícula: la fecha y su estado, que es la única cosa que pinta el cliente.</summary>
-public sealed record DiaDelHistorialDto(DateOnly Fecha, string Estado);
+/// <summary>
+/// Un día de la cuadrícula: la fecha, su estado y —si hubo registro— el valor y la meta objetivo con
+/// la que se cerró ese día.
+/// </summary>
+public sealed record DiaDelHistorialDto(
+    DateOnly Fecha,
+    string Estado,
+    decimal? Valor,
+    decimal? MetaObjetivo);
 
 /// <summary>Proyección del historial a lo que viaja por HTTP.</summary>
 public static class MapeoDeHistorial

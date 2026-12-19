@@ -23,6 +23,16 @@ public static class FechaIso
     public static bool EstaEnRango(DateOnly fecha) =>
         fecha >= Desde && fecha <= DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
 
+    /// <summary>
+    /// Ventana permitida para escribir o borrar marcas: desde hace 7 días hasta mañana en UTC, con
+    /// ±1 día de margen por huso horario. Las lecturas históricas siguen usando <see cref="EstaEnRango"/>.
+    /// </summary>
+    public static bool EstaEnVentanaDeEdicion(DateOnly fecha)
+    {
+        var hoyUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        return fecha >= hoyUtc.AddDays(-7) && fecha <= hoyUtc.AddDays(1);
+    }
+
     public static ErrorDeNegocio ErrorDeFormato(string valor) => new(
         "fecha_invalida",
         "Fecha inválida",
@@ -34,4 +44,14 @@ public static class FechaIso
         "Fecha fuera de rango",
         $"No se puede marcar el {fecha:yyyy-MM-dd}: el rango va del {Desde:yyyy-MM-dd} a mañana.",
         StatusCodes.Status400BadRequest);
+
+    public static ErrorDeNegocio ErrorDeVentana(DateOnly fecha)
+    {
+        var hoyUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        return new(
+            "fecha_fuera_de_rango",
+            "Fecha fuera de rango",
+            $"No se puede modificar el {fecha:yyyy-MM-dd}: solo se permiten fechas del {hoyUtc.AddDays(-7):yyyy-MM-dd} al {hoyUtc.AddDays(1):yyyy-MM-dd}.",
+            StatusCodes.Status400BadRequest);
+    }
 }

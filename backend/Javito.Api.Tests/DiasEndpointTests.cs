@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Javito.Api.Tests.Infraestructura;
+using MySqlConnector;
 
 namespace Javito.Api.Tests;
 
@@ -170,33 +171,57 @@ public class DiasEndpointTests(FabricaDeApi fabrica) : IAsyncLifetime
     [Fact]
     public async Task Pasarse_de_la_cuota_semanal_informa_el_conteo_real_sin_recortarlo()
     {
-        // HU #75: la cuota es un piso, no un tope. «Ejercicio pesado» (3 por semana) se marca cuatro
-        // días de la misma semana y el día informa 4 de 3. Va en la semana de 2001, donde el seed no
-        // sembró nada, y desmarca lo suyo al terminar (ver RegistrosEndpointTests).
-        var lunes = new DateOnly(2001, 1, 1);
-        var dias = Enumerable.Range(0, 4).Select(indice => lunes.AddDays(indice)).ToList();
+        // HU #75: la cuota es un piso, no un tope. Un hábito semanal de cuota 3 se marca cuatro días
+        // de la misma semana dentro de la ventana de escritura y el día informa 4 de 3.
+        var hoyUtc = DateOnly.FromDateTime(DateTime.UtcNow);
+        var lunesActual = hoyUtc.AddDays(-(((int)hoyUtc.DayOfWeek + 6) % 7));
+        var inicio = hoyUtc >= lunesActual.AddDays(3) ? lunesActual : lunesActual.AddDays(-4);
+        var dias = Enumerable.Range(0, 4).Select(indice => inicio.AddDays(indice)).ToList();
+
+        var creacion = await _cliente.PostAsJsonAsync(
+            "/api/habitos",
+            new
+            {
+                titulo = "Prueba cuota semanal",
+                descripcion = (string?)null,
+                categoriaId = 1,
+                tipo = "si_no",
+                meta = (decimal?)null,
+                unidad = (string?)null,
+                frecuencia = new { tipo = "semanal", veces = 3 }
+            });
+        creacion.EnsureSuccessStatusCode();
+        var habitoId = (await creacion.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
 
         try
         {
             foreach (var fecha in dias)
             {
-                var marca = await _cliente.PutAsJsonAsync($"/api/habitos/12/registros/{fecha:yyyy-MM-dd}", new { valor = 1 });
+                var marca = await _cliente.PutAsJsonAsync($"/api/habitos/{habitoId}/registros/{fecha:yyyy-MM-dd}", new { valor = 1 });
                 Assert.Equal(HttpStatusCode.OK, marca.StatusCode);
             }
 
             var dia = await DiaAsync(dias[^1]);
 
-            var ejercicio = Assert.Single(dia.Habitos, habito => habito.Id == 12);
+            var ejercicio = Assert.Single(dia.Habitos, habito => habito.Id == habitoId);
             Assert.Equal(3, ejercicio.Semana.Objetivo);
             Assert.Equal(4, ejercicio.Semana.Cumplidos);
             Assert.Equal(4, ejercicio.Semana.Dias.Count(diaDeLaSemana => diaDeLaSemana.Completado));
         }
         finally
         {
-            foreach (var fecha in dias)
-            {
-                await _cliente.DeleteAsync($"/api/habitos/12/registros/{fecha:yyyy-MM-dd}");
-            }
+            await using var conexion = new MySqlConnection(BaseDeDatosDePrueba.CadenaDeConexion);
+            await conexion.OpenAsync();
+            await using var borrarRegistros = new MySqlCommand(
+                "DELETE FROM registro_habito WHERE habito_id = @habitoId",
+                conexion);
+            borrarRegistros.Parameters.AddWithValue("@habitoId", habitoId);
+            await borrarRegistros.ExecuteNonQueryAsync();
+            await using var borrarHabito = new MySqlCommand(
+                "DELETE FROM habito WHERE id = @habitoId",
+                conexion);
+            borrarHabito.Parameters.AddWithValue("@habitoId", habitoId);
+            await borrarHabito.ExecuteNonQueryAsync();
         }
     }
 

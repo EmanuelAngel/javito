@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import CuadriculaDelHabito from '$lib/components/cuadricula-del-habito.svelte';
+	import EditorDeDia from '$lib/components/editor-de-dia.svelte';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
@@ -13,20 +14,11 @@
 	import { leerEnteroPositivo } from '$lib/paginado.svelte';
 	import type { PageProps } from './$types';
 
-	// El detalle histórico de un hábito (HU-HIS-02). El período vive en la URL —`?dias=`—, como el
-	// resto del módulo: un enlace copiado abre el mismo período. El pedido y su estado están en
-	// `historial-del-habito.svelte.ts`; acá sólo se compone la pantalla.
+	// El detalle histórico de un hábito (HU-HIS-02, HU-REG-03). El período vive en la URL (`?dias=`).
 	let { params }: PageProps = $props();
-
-	/** Los únicos períodos del detalle: el mismo trío que valida la WebAPI (L8). */
 	const PERIODOS: number[] = [30, 60, 365];
-
-	/** Sin un `?dias=` de la lista, el mes: una URL escrita a mano no rompe la pantalla. */
-	function leerPeriodo(valor: string | null): number {
-		const numero = Number(valor);
-
-		return PERIODOS.includes(numero) ? numero : 30;
-	}
+	const leerPeriodo = (valor: string | null) =>
+		PERIODOS.includes(Number(valor)) ? Number(valor) : 30;
 
 	const dias = $derived(leerPeriodo(page.url.searchParams.get('dias')));
 	// Un id ilegible pide el 0: la API contesta el mismo 404 que un hábito ajeno y no se inventa otro.
@@ -34,6 +26,9 @@
 	const pantalla = estadoDelDetalle();
 	const detalle = $derived(pantalla.estado.detalle);
 	const totales = $derived(detalle === null ? null : totalesDelDetalle(detalle));
+	const celdaSeleccionada = $derived(
+		detalle?.cuadricula.find((d) => d.fecha === pantalla.estado.diaSeleccionado) ?? null
+	);
 
 	// La query la arma la pantalla; `resolve()` sólo tipa la ruta base.
 	const editar = $derived(`${resolve('/(app)/habitos')}?editar=${habitoId}`);
@@ -122,7 +117,30 @@
 				<p class="text-sm">{totales.total}</p>
 			</div>
 
-			<CuadriculaDelHabito dias={detalle.cuadricula} frecuencia={detalle.frecuencia} />
+			<CuadriculaDelHabito
+				dias={detalle.cuadricula}
+				frecuencia={detalle.frecuencia}
+				activo={detalle.activo}
+				tipo={detalle.tipo}
+				metaValor={detalle.metaValor}
+				unidad={detalle.unidad}
+				hoy={detalle.hasta}
+				diaSeleccionado={pantalla.estado.diaSeleccionado}
+				onSeleccionarDia={pantalla.seleccionarDia}
+			/>
+
+			<EditorDeDia
+				activo={detalle.activo}
+				tipo={detalle.tipo}
+				metaValor={detalle.metaValor}
+				unidad={detalle.unidad}
+				celda={celdaSeleccionada}
+				guardando={pantalla.estado.guardando}
+				error={pantalla.estado.errorDeEdicion}
+				onGuardar={pantalla.guardarDia}
+				onQuitar={pantalla.quitarDia}
+				onCerrar={() => pantalla.seleccionarDia(null)}
+			/>
 		</article>
 	{/if}
 </main>

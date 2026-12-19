@@ -2,23 +2,44 @@
 // escrito. Es una función pura a propósito: la celda y el total se prueban sin montar la pantalla, y
 // el componente no repite formatos.
 
+import type { TipoDeHabito } from './api/habitos';
 import type {
 	DetalleDelHistorial,
 	DiaDelHistorial,
 	EstadoDelDiaDelHistorial
 } from './api/historial';
-import { fechaLocalDesdeIso } from './fechas';
+import { esDiaEditable, fechaDeHoy, fechaLocalDesdeIso } from './fechas';
 
-/** Una celda lista para pintar: la marca que se ve y la etiqueta que se lee. */
+/** Contexto opcional para decidir editabilidad y enriquecer el tooltip de cada celda. */
+export type OpcionesDeCuadricula = {
+	/** Último día de referencia (`aaaa-mm-dd`). Por defecto, hoy. */
+	hoy?: string;
+	/** Si el hábito está archivado (`false`), toda la cuadrícula es de solo lectura. */
+	activo?: boolean;
+	/** Tipo del hábito, para mostrar `valor / meta` en `contador`. */
+	tipo?: TipoDeHabito;
+	/** Meta vigente, de respaldo si la celda no trae `metaObjetivo`. */
+	metaValor?: number;
+	/** Unidad opcional del contador (ej. «vasos», «min»). */
+	unidad?: string | null;
+};
+
+/** Una celda lista para pintar: la marca que se ve, la etiqueta base y el tooltip contextual. */
 export type CeldaDelHistorial = {
 	/** La identidad de la celda: hay un solo día por fecha en el período. */
 	clave: string;
 	fecha: string;
 	estado: EstadoDelDiaDelHistorial;
+	valor: number | null;
+	metaObjetivo: number | null;
+	/** Verdadero si el hábito está activo y el día cae en `[hoy - 6, hoy]` (incluye `neutro`). */
+	editable: boolean;
 	/** Lo que va adentro de la celda. Distingue los tres estados sin depender del color (S8). */
 	marca: string;
-	/** «lunes 4 de junio: cumplido», lo que anuncia el lector de pantalla. */
+	/** «lunes 4 de junio: cumplido», la descripción base del estado. */
 	etiqueta: string;
+	/** Tooltip completo: fecha, estado, progreso en contador (si hay marca) y si es editable. */
+	tooltip: string;
 };
 
 /**
@@ -59,14 +80,42 @@ function fechaDeLaCelda(iso: string): string {
 }
 
 /** Una celda por día, en el orden en que llegaron: el servidor ya los ordenó del más viejo al más nuevo. */
-export function cuadriculaDeDias(dias: DiaDelHistorial[]): CeldaDelHistorial[] {
-	return dias.map((dia) => ({
-		clave: dia.fecha,
-		fecha: dia.fecha,
-		estado: dia.estado,
-		marca: MARCAS[dia.estado] ?? MARCAS.neutro,
-		etiqueta: `${fechaDeLaCelda(dia.fecha)}: ${PALABRAS[dia.estado] ?? PALABRAS.neutro}`
-	}));
+export function cuadriculaDeDias(
+	dias: DiaDelHistorial[],
+	opciones: OpcionesDeCuadricula = {}
+): CeldaDelHistorial[] {
+	const hoy = opciones.hoy ?? fechaDeHoy();
+	const activo = opciones.activo ?? true;
+	const { tipo, metaValor, unidad } = opciones;
+
+	return dias.map((dia) => {
+		const editable = activo && esDiaEditable(dia.fecha, hoy);
+		const etiqueta = `${fechaDeLaCelda(dia.fecha)}: ${PALABRAS[dia.estado] ?? PALABRAS.neutro}`;
+		const partes = [etiqueta];
+
+		if (tipo === 'contador' && dia.valor !== null) {
+			const meta = dia.metaObjetivo ?? metaValor;
+			const sufijoUnidad = unidad ? ` ${unidad}` : '';
+
+			partes.push(
+				meta !== undefined ? `${dia.valor} / ${meta}${sufijoUnidad}` : `${dia.valor}${sufijoUnidad}`
+			);
+		}
+
+		partes.push(editable ? 'Editable' : 'Solo lectura');
+
+		return {
+			clave: dia.fecha,
+			fecha: dia.fecha,
+			estado: dia.estado,
+			valor: dia.valor,
+			metaObjetivo: dia.metaObjetivo,
+			editable,
+			marca: MARCAS[dia.estado] ?? MARCAS.neutro,
+			etiqueta,
+			tooltip: partes.join(' · ')
+		};
+	});
 }
 
 /** Los totales del período (S7, L4/L7): el total y el porcentaje hablan de la misma unidad. */
@@ -126,9 +175,10 @@ const MES_CORTO = new Intl.DateTimeFormat('es-AR', { month: 'short' });
  */
 export function semanasDelHistorial(
 	dias: DiaDelHistorial[],
-	cuota: number | null = null
+	cuota: number | null = null,
+	opciones?: OpcionesDeCuadricula
 ): SemanaDelHistorial[] {
-	const celdas = cuadriculaDeDias(dias);
+	const celdas = cuadriculaDeDias(dias, opciones);
 	const semanas: SemanaDelHistorial[] = [];
 	let mesAnterior = -1;
 

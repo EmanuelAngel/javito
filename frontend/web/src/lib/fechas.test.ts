@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diaLargo, fechaDeHoy, fechaLocalDesdeIso } from './fechas';
+import { correrDias, diaLargo, esDiaEditable, fechaDeHoy, fechaLocalDesdeIso } from './fechas';
 
 describe('fechas', () => {
 	it('la fecha de hoy sale del huso del navegador y no de UTC', () => {
@@ -27,5 +27,20 @@ describe('fechas', () => {
 
 		expect(largo).toContain('domingo');
 		expect(largo).toContain('noviembre');
+	});
+
+	it('correrDias cruza bordes de mes y año en calendario local', () => {
+		expect(correrDias('2026-03-01', -1)).toBe('2026-02-28');
+		expect(correrDias('2026-01-03', -6)).toBe('2025-12-28');
+		expect(correrDias('2026-12-31', 1)).toBe('2027-01-01');
+	});
+
+	it('esDiaEditable acepta exactamente los últimos 7 días calendario locales [hoy - 6, hoy]', () => {
+		const hoy = '2026-11-10';
+
+		expect(esDiaEditable('2026-11-10', hoy)).toBe(true); // hoy
+		expect(esDiaEditable('2026-11-04', hoy)).toBe(true); // hoy - 6
+		expect(esDiaEditable('2026-11-03', hoy)).toBe(false); // hoy - 7
+		expect(esDiaEditable('2026-11-11', hoy)).toBe(false); // futuro
 	});
 });

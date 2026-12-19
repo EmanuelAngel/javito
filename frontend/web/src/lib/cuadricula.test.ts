@@ -9,8 +9,13 @@ import { cuadriculaDeDias, totalesDelDetalle } from './cuadricula';
 // #83, S7 y S8: la cuadrícula del detalle y sus totales. Se prueban sin montar la pantalla, igual
 // que la fila del historial, para que el texto que se lee quede fijado acá.
 
-function unDia(estado: EstadoDelDiaDelHistorial, fecha = '2001-06-04'): DiaDelHistorial {
-	return { fecha, estado };
+function unDia(
+	estado: EstadoDelDiaDelHistorial,
+	fecha = '2001-06-04',
+	valor: number | null = null,
+	metaObjetivo: number | null = null
+): DiaDelHistorial {
+	return { fecha, estado, valor, metaObjetivo };
 }
 
 function unDetalle(parcial: Partial<DetalleDelHistorial> = {}): DetalleDelHistorial {
@@ -18,6 +23,9 @@ function unDetalle(parcial: Partial<DetalleDelHistorial> = {}): DetalleDelHistor
 		habitoId: 15,
 		habito: 'Leer',
 		tipo: 'contador',
+		activo: true,
+		metaValor: 30,
+		unidad: 'min',
 		frecuencia: { tipo: 'diaria', veces: null },
 		dias: 30,
 		desde: '2001-06-01',
@@ -54,6 +62,60 @@ describe('la cuadrícula del detalle', () => {
 
 		expect(celdas.map((celda) => celda.fecha)).toEqual(['2001-06-01', '2001-06-02', '2001-06-03']);
 		expect(celdas.map((celda) => celda.estado)).toEqual(['cumplido', 'vacio', 'neutro']);
+	});
+
+	it('marca como editables los últimos 7 días incluyendo neutro (S1, S6)', () => {
+		const hoy = '2001-06-10';
+		const dias = [
+			unDia('vacio', '2001-06-03'), // hoy - 7: fuera de ventana
+			unDia('neutro', '2001-06-04'), // hoy - 6: editable incluso si es neutro
+			unDia('cumplido', '2001-06-10'), // hoy: editable
+			unDia('vacio', '2001-06-11') // futuro: no editable
+		];
+
+		const celdas = cuadriculaDeDias(dias, { hoy, activo: true });
+
+		expect(celdas.map((c) => c.editable)).toEqual([false, true, true, false]);
+	});
+
+	it('cuando el hábito está archivado toda la cuadrícula es de solo lectura (S6)', () => {
+		const celdas = cuadriculaDeDias([unDia('cumplido', '2001-06-10')], {
+			hoy: '2001-06-10',
+			activo: false
+		});
+
+		expect(celdas[0].editable).toBe(false);
+		expect(celdas[0].tooltip).toContain('Solo lectura');
+	});
+
+	it('arma el tooltip indicando editable o solo lectura y valor/meta en contador (S7)', () => {
+		const hoy = '2001-06-10';
+		const [editableContador, soloLecturaContador, sinRegistro] = cuadriculaDeDias(
+			[
+				unDia('cumplido', '2001-06-04', 8, 8),
+				unDia('vacio', '2001-06-01', 3, 6),
+				unDia('vacio', '2001-06-10', null, null)
+			],
+			{ hoy, activo: true, tipo: 'contador', metaValor: 10, unidad: 'vasos' }
+		);
+
+		expect(editableContador.tooltip).toBe('lunes 4 de junio: cumplido · 8 / 8 vasos · Editable');
+		expect(soloLecturaContador.tooltip).toBe(
+			'viernes 1 de junio: vacío · 3 / 6 vasos · Solo lectura'
+		);
+		expect(sinRegistro.tooltip).toBe('domingo 10 de junio: vacío · Editable');
+	});
+
+	it('en contador sin unidad omite el espacio final en el tooltip (S7)', () => {
+		const [celda] = cuadriculaDeDias([unDia('cumplido', '2001-06-04', 5, 5)], {
+			hoy: '2001-06-04',
+			activo: true,
+			tipo: 'contador',
+			metaValor: 5,
+			unidad: null
+		});
+
+		expect(celda.tooltip).toBe('lunes 4 de junio: cumplido · 5 / 5 · Editable');
 	});
 });
 

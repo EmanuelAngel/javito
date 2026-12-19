@@ -163,17 +163,19 @@ public sealed class HabitoRepositorio(IDbConnectionFactory fabrica) : IHabitoRep
 
     public async Task<Registro> GuardarRegistroAsync(
         Registro registro,
+        bool conservarMetaExistente = false,
         CancellationToken cancellationToken = default)
     {
-        // ON DUPLICATE KEY sobre uq_registro_habito_fecha: el par ya existe o se crea, y en los dos
-        // casos queda con el valor que manda el cliente.
+        // ON DUPLICATE KEY sobre uq_registro_habito_fecha: si es contador y ya existe fila, se
+        // preserva meta_objetivo y completado se recalcula contra ella (MySQL evalúa el UPDATE de
+        // izquierda a derecha).
         const string sql = """
             INSERT INTO registro_habito (habito_id, fecha, valor_alcanzado, meta_objetivo, completado, notas)
             VALUES (@habitoId, @fecha, @valor, @meta, @completado, @notas)
             ON DUPLICATE KEY UPDATE
                 valor_alcanzado = @valor,
-                meta_objetivo = @meta,
-                completado = @completado,
+                completado = IF(@conservarMeta, @valor >= meta_objetivo, @completado),
+                meta_objetivo = IF(@conservarMeta, meta_objetivo, @meta),
                 notas = @notas
             """;
 
@@ -192,6 +194,7 @@ public sealed class HabitoRepositorio(IDbConnectionFactory fabrica) : IHabitoRep
             comando.Parameters.AddWithValue("@valor", registro.ValorAlcanzado);
             comando.Parameters.AddWithValue("@meta", registro.MetaObjetivo);
             comando.Parameters.AddWithValue("@completado", registro.Completado);
+            comando.Parameters.AddWithValue("@conservarMeta", conservarMetaExistente);
             comando.Parameters.AddWithValue("@notas", (object?)registro.Notas ?? DBNull.Value);
 
             await comando.ExecuteNonQueryAsync(cancellationToken);
