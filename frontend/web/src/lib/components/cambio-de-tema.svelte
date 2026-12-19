@@ -1,21 +1,37 @@
 <script lang="ts">
+	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
-	import { toggleMode } from 'mode-watcher';
+	import { resetMode, setMode, userPrefersMode } from 'mode-watcher';
+	import { etiquetaDeTema, siguienteTema } from '$lib/tema';
+
+	const temaActual = $derived(userPrefersMode.current);
+	const etiqueta = $derived(etiquetaDeTema(temaActual));
+
+	function ciclarTema() {
+		const siguiente = siguienteTema(temaActual);
+		if (siguiente === 'system') {
+			resetMode();
+		} else {
+			setMode(siguiente);
+		}
+	}
 </script>
 
 <!-- Un solo control de tema para todo el shell: vive en el header de (app) y por eso aparece
-	en todas las pantallas. ModeWatcher (raíz) es quien aplica la clase .dark. -->
+	en todas las pantallas. ModeWatcher (raíz) aplica la clase .dark y sigue al sistema en 'system'. -->
 <button
 	type="button"
-	onclick={toggleMode}
-	aria-label="Alternar entre tema claro y oscuro"
-	class="relative grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent"
+	onclick={ciclarTema}
+	aria-label={etiqueta}
+	title={etiqueta}
+	class="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-accent"
 >
-	<SunIcon
-		class="col-start-1 row-start-1 size-4 scale-100 rotate-0 transition-transform dark:scale-0 dark:-rotate-90"
-	/>
-	<MoonIcon
-		class="col-start-1 row-start-1 size-4 scale-0 rotate-90 transition-transform dark:scale-100 dark:rotate-0"
-	/>
+	{#if temaActual === 'system'}
+		<MonitorIcon class="size-4" />
+	{:else if temaActual === 'light'}
+		<SunIcon class="size-4" />
+	{:else}
+		<MoonIcon class="size-4" />
+	{/if}
 </button>
