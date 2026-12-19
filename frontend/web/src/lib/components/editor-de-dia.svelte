@@ -37,16 +37,25 @@
 	} = $props();
 
 	// Resincroniza el borrador local como texto (Input de shadcn enlaza value como string).
-	let valorTexto = $derived(String(celda?.valor ?? 0));
+	let valorTexto = $state('0');
+
+	$effect(() => {
+		void celda?.fecha;
+		valorTexto = String(celda?.valor ?? 0);
+	});
 
 	const metaEfectiva = $derived(celda?.metaObjetivo ?? metaValor);
 	const sufijoUnidad = $derived(unidad ? ` ${unidad}` : '');
 	const tieneRegistro = $derived(celda !== null && celda.valor !== null);
 
 	function leerValor(): number {
-		const n = valorTexto.trim() === '' ? 0 : Number(valorTexto);
+		const texto = String(valorTexto ?? '').trim();
 
-		return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+		if (texto === '') return 0;
+
+		const numero = Number(texto);
+
+		return Number.isFinite(numero) ? Math.max(0, Math.floor(numero)) : 0;
 	}
 
 	function ajustar(delta: number): void {
@@ -123,7 +132,10 @@
 						aria-label="Valor del día"
 						class="w-20 text-center tabular-nums"
 						disabled={guardando}
-						bind:value={valorTexto}
+						value={valorTexto}
+						oninput={(e) => {
+							valorTexto = e.currentTarget.value;
+						}}
 					/>
 
 					<Button

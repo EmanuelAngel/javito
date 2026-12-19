@@ -39,13 +39,16 @@ export function estadoDelDetalle() {
 		hasta: string = fechaDeHoy()
 	): Promise<void> {
 		const propio = ++turno;
+		const cambioDeHabito = ultimaCarga?.habitoId !== habitoId;
 
 		ultimaCarga = { habitoId, dias, hasta };
 		estado.cargando = true;
 		estado.mensajeError = '';
 
 		// Otro hábito: no se sigue mostrando el de antes ni su editor abierto mientras llega el nuevo.
-		if (estado.detalle?.habitoId !== habitoId) {
+		// Se compara contra `ultimaCarga` (no `estado.detalle`) para que un `$effect` que llame a
+		// `cargar` no se suscriba a `estado.detalle` y entre en un bucle de recargas.
+		if (cambioDeHabito) {
 			estado.detalle = null;
 			estado.diaSeleccionado = null;
 			estado.errorDeEdicion = '';
