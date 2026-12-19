@@ -76,18 +76,77 @@ test('el detalle de un hábito: la cuadrícula, el período y el atajo a editar'
 
 	await expect(page.getByRole('heading', { name: habito })).toBeVisible();
 
-	// 2. S6: sin `?dias=`, el período es el mes, y la cuadrícula tiene una celda por día.
-	await expect(cuadricula.getByRole('img')).toHaveCount(30);
+	// 2. S6: sin `?dias=`, el período es el mes, y la cuadrícula tiene una celda por día. En un hábito
+	//    activo los últimos 7 días son botones editables y el resto imágenes de sólo lectura.
+	await expect(cuadricula.getByRole('img')).toHaveCount(23);
+	await expect(cuadricula.getByRole('button')).toHaveCount(7);
 
 	// 3. S6: el período vive en la URL y redibuja la cuadrícula entera. Un enlace copiado abre el
 	//    mismo período, así que la dirección escrita es la prueba, no sólo el cambio de celdas.
 	await page.getByRole('button', { name: '365 días' }).click();
 	await expect(page).toHaveURL(new RegExp(`/historial/${id}\\?dias=365$`));
-	await expect(cuadricula.getByRole('img')).toHaveCount(365);
+	await expect(cuadricula.getByRole('img')).toHaveCount(358);
+	await expect(cuadricula.getByRole('button')).toHaveCount(7);
 
 	// 4. S9: del detalle se sale a editar, con el formulario ya cargado en modo edición.
 	await page.getByRole('link', { name: 'Editar hábito' }).click();
 	await expect(page).toHaveURL(new RegExp(`/habitos\\?editar=${id}$`));
 	await expect(page.getByRole('heading', { name: 'Editar hábito' })).toBeVisible();
 	await expect(page.getByLabel('Título', { exact: true })).toHaveValue(habito);
+});
+
+test('corregir un día pasado en un contador: guardar, persistir y quitar', async ({ page }) => {
+	// HU-REG-03 (S1, S3, S6-S8): en `/historial/[id]`, un hábito contador activo permite corregir
+	// cualquiera de los últimos 7 días desde el editor contextual.
+	await page.goto('/historial');
+	await expect(page).toHaveURL(/\/login\?destino=/);
+
+	await entrar(page);
+	await expect(page).toHaveURL(/\/historial$/);
+
+	await page.getByLabel('Hábito').selectOption({ label: 'Leer' });
+	await expect(page).toHaveURL(/habitoId=/);
+
+	await page.locator('tbody tr').first().getByRole('link', { name: 'Leer' }).click();
+	await expect(page).toHaveURL(/\/historial\/\d+$/);
+	await expect(page.getByRole('heading', { name: 'Leer' })).toBeVisible();
+
+	// 1. S8: el editor arranca cerrado con la línea guía y 7 celdas editables.
+	await expect(page.getByText('Tocá un día de los últimos 7 para corregirlo')).toBeVisible();
+
+	const cuadricula = page.getByRole('group', { name: 'Los días del período' });
+	const editables = cuadricula.getByRole('button');
+	await expect(editables).toHaveCount(7);
+
+	// Elegir ayer (penúltima celda editable en orden cronológico).
+	await editables.nth(5).click();
+	await expect(page.getByRole('region', { name: 'Corregir día seleccionado' })).toBeVisible();
+
+	// 2. Controles +/−, borrado y tipeo directo, guardado y persistencia tras recargar.
+	const input = page.getByLabel('Valor del día');
+	const inicial = Number(await input.inputValue());
+
+	await page.getByRole('button', { name: 'Sumar' }).click();
+	await expect(input).toHaveValue(String(inicial + 1));
+
+	await page.getByRole('button', { name: 'Restar' }).click();
+	await expect(input).toHaveValue(String(inicial));
+
+	await input.fill('');
+	await input.fill('5');
+	await expect(input).toHaveValue('5');
+
+	await page.getByRole('button', { name: 'Guardar' }).click();
+	await expect(page.getByRole('button', { name: 'Quitar registro' })).toBeVisible();
+
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Leer' })).toBeVisible();
+	await cuadricula.getByRole('button').nth(5).click();
+	await expect(page.getByLabel('Valor del día')).toHaveValue('5');
+	await expect(page.getByRole('button', { name: 'Quitar registro' })).toBeVisible();
+
+	// 3. Quitar registro deja la base limpia y el editor en 0 sin botón de quitar.
+	await page.getByRole('button', { name: 'Quitar registro' }).click();
+	await expect(page.getByLabel('Valor del día')).toHaveValue('0');
+	await expect(page.getByRole('button', { name: 'Quitar registro' })).toBeHidden();
 });
